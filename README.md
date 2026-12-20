@@ -151,10 +151,11 @@ An option in the call overrides the preset, which overrides `default_options`. P
 
 A source is a root-relative path (`/uploads/photo.jpg`) or an HTTPS URL (`https://img.example.net/photo.jpg`). Credentials, ports, fragments, `..` segments, and paths starting with `//` are rejected.
 
-By default, only your own site and the configured `host` are trusted. A remote URL from any other host raises an error, so a user-supplied URL cannot turn your Cloudflare zone into a free image proxy. To trust more hosts, list them:
+By default, only your own site and the configured `host` are trusted. A remote URL from any other host raises an error, so a user-supplied URL cannot turn your Cloudflare zone into a free image proxy. Setting `allowed_origins` replaces that default. List every remote host you want to trust, including your own `host` if URLs on it should still work. Root-relative paths are always allowed.
 
 ```ruby
-config.allowed_origins = ['img.example.net/uploads', '*.example.org']
+config.host = 'www.example.com'
+config.allowed_origins = ['www.example.com', 'img.example.net/uploads', '*.example.org']
 ```
 
 | Entry | Allows |
