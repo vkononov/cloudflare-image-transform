@@ -1,4 +1,15 @@
+.DS_Store
+.idea
+
 /.bundle/
-/Gemfile.lock
+/.yardoc
+/_yardoc/
+/coverage/
+/doc/
 /pkg/
+*.gem
+/spec/reports/
+/tmp/
 /vendor/bundle/
+
+Gemfile.lock
