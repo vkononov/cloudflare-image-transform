@@ -10,7 +10,15 @@ module Cloudflare
         UNSAFE_CHARACTERS = /%[a-f0-9]{2}|[\\\x00-\x1f\x7f]/i.freeze
         DOT_SEGMENTS = %w[. ..].freeze
 
+        HOSTNAME = /\A#{HOST}\z/.freeze
+
         attr_reader :host, :decoded_path
+
+        def self.hostname(value)
+          return value.downcase if value.is_a?(String) && value.match?(HOSTNAME)
+
+          raise ConfigurationError, 'Use a hostname without a scheme, port or path'
+        end
 
         def initialize(value)
           unless value.is_a?(String) && value.encoding.ascii_compatible? && value.valid_encoding? &&
