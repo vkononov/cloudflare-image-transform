@@ -3,12 +3,12 @@ module Cloudflare
     module Transform
       class Configuration
         attr_accessor :enabled
-        attr_reader :host, :allowed_origins, :presets, :default_options
+        attr_reader :host, :presets, :default_options
 
         def initialize
           @enabled = true
-          @allowed_origins = [].freeze
           @origins = [].freeze
+          @any_origin = false
           @presets = {}.freeze
           @default_options = {}.freeze
         end
@@ -22,8 +22,9 @@ module Cloudflare
             raise ConfigurationError, "allowed_origins must be a list. Use ['*'] on its own to allow any host"
           end
 
-          @origins = (values == ['*'] ? [] : values.map { |value| Origin.new(value) }).freeze
-          @allowed_origins = values.map { |value| value.dup.freeze }.freeze
+          any = values == ['*']
+          @origins = (any ? [] : values.map { |value| Origin.new(value) }).freeze
+          @any_origin = any
         end
 
         def presets=(values)
@@ -38,8 +39,8 @@ module Cloudflare
 
         def allows?(source)
           return true unless source.host
-          return true if allowed_origins == ['*']
-          return source.host == host if allowed_origins.empty?
+          return true if @any_origin
+          return source.host == host if @origins.empty?
 
           @origins.any? { |origin| origin.allows?(source) }
         end
