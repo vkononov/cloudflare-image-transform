@@ -14,6 +14,7 @@ module Cloudflare
                        transformer.url('/uploads/photo.jpg', preset: :card, format: nil, width: '320')
           assert_equal '/cdn-cgi/image/format=auto,quality=80,width=900/uploads/photo.jpg',
                        transformer.url('/uploads/photo.jpg')
+          assert_raises(InvalidOptionError) { transformer.url('/uploads/photo.jpg', preset: :missing) }
         end
 
         def test_without_any_options_the_source_is_returned_unchanged
@@ -36,13 +37,11 @@ module Cloudflare
           end
         end
 
-        def test_without_an_origin_list_only_the_own_hosts_are_trusted
-          transformer = Transformer.new(host: 'www.example.com', source_host: 'app.example.org')
+        def test_without_an_origin_list_only_the_own_host_is_trusted
+          transformer = Transformer.new(host: 'www.example.com')
 
-          assert_equal 'https://www.example.com/cdn-cgi/image/width=320/https://app.example.org/a.jpg',
-                       transformer.url('/a.jpg', width: 320)
-          assert_equal 'https://www.example.com/cdn-cgi/image/width=320/https://app.example.org/a.jpg',
-                       transformer.url('https://app.example.org/a.jpg', width: 320)
+          assert_equal 'https://www.example.com/cdn-cgi/image/width=320/https://www.example.com/a.jpg',
+                       transformer.url('https://www.example.com/a.jpg', width: 320)
           assert_raises(OriginNotAllowedError) { transformer.url('https://img.example.net/a.jpg', width: 320) }
         end
 
@@ -63,28 +62,13 @@ module Cloudflare
           assert_raises(InvalidOptionError) { transformer.url('/photo.jpg', width: '320,quality=1') }
         end
 
-        def test_strict_presets_require_a_known_preset_and_no_overrides
-          transformer = Transformer.new(strict_presets: true, presets: {card: {width: 320, fit: :cover}})
-
-          assert_equal '/cdn-cgi/image/fit=cover,width=320/photo.jpg', transformer.url('/photo.jpg', preset: :card)
-          assert_raises(InvalidOptionError) { transformer.url('/photo.jpg', width: 320) }
-          assert_raises(InvalidOptionError) { transformer.url('/photo.jpg', preset: :card, width: 100) }
-          assert_raises(InvalidOptionError) { transformer.url('/photo.jpg', preset: :missing) }
-        end
-
         def test_invalid_settings_are_rejected
           assert_raises(ConfigurationError) { Transformer.new(host: 'https://www.example.com') }
           assert_raises(ConfigurationError) { Transformer.new(host: 'www.example.com:8443') }
-          assert_raises(ConfigurationError) { Transformer.new(path_prefix: '/cdn-cgi/image/') }
-          assert_raises(ConfigurationError) { Transformer.new(path_prefix: 'cdn-cgi') }
           assert_raises(ConfigurationError) { Transformer.new(allowed_origins: 'img.example.net') }
           assert_raises(ConfigurationError) { Transformer.new(allowed_origins: ['https://img.example.net']) }
           assert_raises(ConfigurationError) { Transformer.new(unknown: true) }
           assert_raises(InvalidOptionError) { Transformer.new(presets: {card: {sharpen: 1}}) }
-        end
-
-        def test_a_custom_path_prefix_is_used_in_the_url
-          assert_equal '/img/width=320/photo.jpg', Transformer.new(path_prefix: '/img').url('/photo.jpg', width: 320)
         end
       end
 

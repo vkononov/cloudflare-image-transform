@@ -30,8 +30,8 @@ module Cloudflare
           @decoded_path = decode_path(@path)
         end
 
-        def url(default_host: nil)
-          authority = "https://#{@host || default_host}" if @host || default_host
+        def url
+          authority = "https://#{@host}" if @host
           "#{authority}#{encode(@path)}#{encode(@query)}"
         end
 

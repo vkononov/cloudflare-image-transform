@@ -2,13 +2,11 @@ module Cloudflare
   module Image
     module Transform
       class Configuration
-        attr_accessor :enabled, :strict_presets
-        attr_reader :host, :source_host, :path_prefix, :allowed_origins, :presets, :default_options
+        attr_accessor :enabled
+        attr_reader :host, :allowed_origins, :presets, :default_options
 
         def initialize
-          @path_prefix = '/cdn-cgi/image'.freeze
           @enabled = true
-          @strict_presets = false
           @allowed_origins = [].freeze
           @origins = [].freeze
           @presets = {}.freeze
@@ -17,18 +15,6 @@ module Cloudflare
 
         def host=(value)
           @host = value.nil? ? nil : Source.hostname(value).freeze
-        end
-
-        def source_host=(value)
-          @source_host = value.nil? ? nil : Source.hostname(value).freeze
-        end
-
-        def path_prefix=(value)
-          unless value.is_a?(String) && value.match?(%r{\A(?:/[a-z0-9_-]+)+\z}i)
-            raise ConfigurationError, 'path_prefix must be a root-relative path without a trailing slash'
-          end
-
-          @path_prefix = value.dup.freeze
         end
 
         def allowed_origins=(values)
@@ -52,7 +38,7 @@ module Cloudflare
 
         def allows?(source)
           return true unless source.host
-          return true if allowed_origins == ['*'] || source.host == source_host
+          return true if allowed_origins == ['*']
           return source.host == host if allowed_origins.empty?
 
           @origins.any? { |origin| origin.allows?(source) }

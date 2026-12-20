@@ -2,6 +2,8 @@ module Cloudflare
   module Image
     module Transform
       class Transformer
+        PATH_PREFIX = '/cdn-cgi/image'.freeze
+
         def initialize(configuration = Configuration.new, **settings)
           @configuration = configuration
           settings.each do |key, value|
@@ -13,19 +15,12 @@ module Cloudflare
         end
 
         def url(source, preset: nil, **options)
-          validate_preset(preset, options)
           merged = @configuration.default_options.merge(preset_options(preset), Options.normalize(options)).compact
           original = resolve(source)
           @configuration.enabled ? render(original, merged) : source
         end
 
         private
-
-        def validate_preset(preset, options)
-          return unless @configuration.strict_presets && (preset.nil? || !options.empty?)
-
-          raise InvalidOptionError, 'Strict presets require preset: without option overrides'
-        end
 
         def preset_options(name)
           return {} if name.nil?
@@ -39,14 +34,14 @@ module Cloudflare
             raise OriginNotAllowedError, "Add #{parsed.host} to allowed_origins or use a root-relative source"
           end
 
-          parsed.url(default_host: @configuration.source_host)
+          parsed.url
         end
 
         def render(original, options)
           host = "https://#{@configuration.host}" if @configuration.host
           return original.start_with?('/') ? "#{host}#{original}" : original if options.empty?
 
-          "#{host}#{@configuration.path_prefix}/#{Options.serialize(options)}/#{original.delete_prefix('/')}"
+          "#{host}#{PATH_PREFIX}/#{Options.serialize(options)}/#{original.delete_prefix('/')}"
         end
       end
     end
