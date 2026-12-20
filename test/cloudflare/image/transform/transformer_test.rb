@@ -70,6 +70,47 @@ module Cloudflare
           assert_raises(InvalidOptionError) { transformer.url('/photo.jpg', width: '320,quality=1') }
         end
 
+        def test_srcset_has_one_sorted_candidate_per_distinct_width
+          transformer = Transformer.new(presets: {hero: {fit: :cover, format: :auto}})
+
+          assert_equal '/cdn-cgi/image/fit=cover,format=auto,width=320/photo.jpg 320w, ' \
+                       '/cdn-cgi/image/fit=cover,format=auto,width=960/photo.jpg 960w',
+                       transformer.srcset('/photo.jpg', preset: :hero, widths: [960, '320', 960])
+        end
+
+        def test_srcset_scales_the_height_to_keep_the_aspect_ratio
+          transformer = Transformer.new
+
+          assert_equal '/cdn-cgi/image/fit=cover,height=180,width=320/a.jpg 320w, ' \
+                       '/cdn-cgi/image/fit=cover,height=360,width=640/a.jpg 640w',
+                       transformer.srcset('/a.jpg', width: 640, height: 360, fit: :cover, widths: [640, 320])
+          assert_raises(InvalidOptionError) { transformer.srcset('/a.jpg', height: 360, widths: [320]) }
+          assert_raises(InvalidOptionError) do
+            transformer.srcset('/a.jpg', width: 100, height: 100, widths: [Options::MAX_DIMENSION + 1])
+          end
+          assert_raises(InvalidOptionError) do
+            transformer.srcset('/a.jpg', width: 100, height: 200, widths: [Options::MAX_DIMENSION])
+          end
+        end
+
+        def test_srcset_rejects_unusable_widths_and_untrusted_sources
+          transformer = Transformer.new
+
+          [[], nil, 320, [0], [nil], ['320,quality=1'], [Options::MAX_DIMENSION + 1]].each do |widths|
+            assert_raises(InvalidOptionError, "expected #{widths.inspect} to be rejected") do
+              transformer.srcset('/a.jpg', widths: widths)
+            end
+          end
+          assert_raises(OriginNotAllowedError) { transformer.srcset('https://img.example.net/a.jpg', widths: [320]) }
+        end
+
+        def test_disabled_srcset_is_nil_but_still_validates
+          transformer = Transformer.new(enabled: false)
+
+          assert_nil transformer.srcset('/a.jpg', widths: [320])
+          assert_raises(InvalidOptionError) { transformer.srcset('/a.jpg', widths: []) }
+        end
+
         def test_settings_cannot_be_applied_to_a_shared_configuration
           shared = Configuration.new
 
@@ -100,6 +141,8 @@ module Cloudflare
 
           assert_equal 'https://www.example.com/cdn-cgi/image/fit=cover,width=640/photo.jpg',
                        Transform.url('/photo.jpg', preset: :card)
+          assert_equal 'https://www.example.com/cdn-cgi/image/fit=cover,width=320/photo.jpg 320w',
+                       Transform.srcset('/photo.jpg', preset: :card, widths: [320])
         end
       end
     end

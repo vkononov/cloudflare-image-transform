@@ -23,6 +23,10 @@ module Cloudflare
         def url(source, **options)
           Transformer.new(configuration).url(source, **options)
         end
+
+        def srcset(source, **options)
+          Transformer.new(configuration).srcset(source, **options)
+        end
       end
     end
   end
