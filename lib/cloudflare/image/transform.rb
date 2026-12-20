@@ -3,10 +3,27 @@ require_relative 'transform/errors'
 require_relative 'transform/options'
 require_relative 'transform/source'
 require_relative 'transform/origin'
+require_relative 'transform/configuration'
+require_relative 'transform/transformer'
 
 module Cloudflare
   module Image
     module Transform
+      class << self
+        attr_writer :configuration
+
+        def configuration
+          @configuration ||= Configuration.new
+        end
+
+        def configure
+          yield configuration
+        end
+
+        def url(source, **options)
+          Transformer.new(configuration).url(source, **options)
+        end
+      end
     end
   end
 end

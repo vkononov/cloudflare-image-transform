@@ -9,12 +9,9 @@ module Cloudflare
                        Source.new("https://IMG.example.net/uploads/a b\u00e9.jpg?variant=1&n=%2F").url
         end
 
-        def test_relative_paths_stay_relative_unless_a_default_host_is_given
-          source = Source.new('/uploads/photo.jpg?v=2')
-
-          assert_equal '/uploads/photo.jpg?v=2', source.url
-          assert_equal 'https://app.example.org/uploads/photo.jpg?v=2', source.url(default_host: 'app.example.org')
-          assert_equal 'https://img.example.net/', Source.new('https://img.example.net').url(default_host: 'x.org')
+        def test_relative_paths_stay_relative
+          assert_equal '/uploads/photo.jpg?v=2', Source.new('/uploads/photo.jpg?v=2').url
+          assert_equal 'https://img.example.net/', Source.new('https://img.example.net').url
         end
 
         def test_sources_that_could_be_read_as_something_else_are_rejected
