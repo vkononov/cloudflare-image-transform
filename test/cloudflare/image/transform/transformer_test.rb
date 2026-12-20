@@ -51,15 +51,30 @@ module Cloudflare
           assert_raises(ConfigurationError) { Transformer.new(allowed_origins: ['*', 'img.example.net']) }
         end
 
-        def test_disabled_mode_validates_the_call_and_returns_the_source
-          transformer = Transformer.new(enabled: false)
+        def test_disabled_mode_returns_the_encoded_source_without_transforming_it
+          transformer = Transformer.new(enabled: false, host: 'www.example.com', allowed_origins: ['*'])
 
           assert_equal '/photo.jpg', transformer.url('/photo.jpg', width: 320)
+          assert_equal '/a.jpg?%22%3E%3Cimg%20src=x%20onerror=alert(1)%3E',
+                       transformer.url('/a.jpg?"><img src=x onerror=alert(1)>', width: 320)
+          assert_equal 'https://img.example.net/a%20b.jpg', transformer.url('https://IMG.example.net/a b.jpg')
+        end
+
+        def test_disabled_mode_still_validates_the_call
+          transformer = Transformer.new(enabled: false)
+
           ['//example.net/photo.jpg', '/uploads/%2e%2e/private.jpg', 'https://user@example.net/photo.jpg'].each do |s|
             assert_raises(InvalidSourceError) { transformer.url(s, width: 320) }
           end
           assert_raises(OriginNotAllowedError) { transformer.url('https://img.example.net/a.jpg', width: 320) }
           assert_raises(InvalidOptionError) { transformer.url('/photo.jpg', width: '320,quality=1') }
+        end
+
+        def test_settings_cannot_be_applied_to_a_shared_configuration
+          shared = Configuration.new
+
+          assert_raises(ConfigurationError) { Transformer.new(shared, allowed_origins: ['*']) }
+          assert_raises(OriginNotAllowedError) { Transformer.new(shared).url('https://img.example.net/a.jpg') }
         end
 
         def test_invalid_settings_are_rejected

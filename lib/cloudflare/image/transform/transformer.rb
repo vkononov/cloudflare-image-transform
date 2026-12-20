@@ -4,23 +4,29 @@ module Cloudflare
       class Transformer
         PATH_PREFIX = '/cdn-cgi/image'.freeze
 
-        def initialize(configuration = Configuration.new, **settings)
-          @configuration = configuration
-          settings.each do |key, value|
-            setter = :"#{key}="
-            raise ConfigurationError, "Unknown setting #{key.inspect}" unless configuration.respond_to?(setter)
-
-            configuration.public_send(setter, value)
+        def initialize(configuration = nil, **settings)
+          if configuration && !settings.empty?
+            raise ConfigurationError, 'Pass either a configuration or settings, not both'
           end
+
+          @configuration = configuration || Configuration.new
+          settings.each { |key, value| apply(key, value) }
         end
 
         def url(source, preset: nil, **options)
           merged = @configuration.default_options.merge(preset_options(preset), Options.normalize(options)).compact
           original = resolve(source)
-          @configuration.enabled ? render(original, merged) : source
+          @configuration.enabled ? render(original, merged) : original
         end
 
         private
+
+        def apply(key, value)
+          setter = :"#{key}="
+          raise ConfigurationError, "Unknown setting #{key.inspect}" unless @configuration.respond_to?(setter)
+
+          @configuration.public_send(setter, value)
+        end
 
         def preset_options(name)
           return {} if name.nil?
