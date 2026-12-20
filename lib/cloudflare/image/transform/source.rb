@@ -36,6 +36,10 @@ module Cloudflare
           "#{authority}#{encode(@path)}#{encode(@query)}"
         end
 
+        def reserved?
+          @host.nil? && @decoded_path.split('/', 3)[1].to_s.casecmp?(RESERVED_SEGMENT)
+        end
+
         private
 
         def split(value)
@@ -53,7 +57,6 @@ module Cloudflare
         def decode_path(path)
           decoded = path.b.gsub(ENCODED_BYTE) { [Regexp.last_match(1).to_i(16)].pack('C') }
           raise InvalidSourceError, 'Use an unambiguous source path without dot segments' if ambiguous?(decoded)
-          raise InvalidSourceError, 'Use a source path outside /cdn-cgi/' if @host.nil? && reserved?(decoded)
 
           decoded
         end
@@ -65,10 +68,6 @@ module Cloudflare
           decoded.start_with?('//') || decoded.match?(UNSAFE_CHARACTERS) ||
             decoded.split('/').any? { |segment| DOT_SEGMENTS.include?(segment.split(';', 2).first.to_s) } ||
             segments[1].to_s.include?(':')
-        end
-
-        def reserved?(decoded)
-          decoded.split('/', 3)[1].to_s.casecmp?(RESERVED_SEGMENT)
         end
 
         def encode(component)
