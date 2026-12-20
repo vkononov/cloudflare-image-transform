@@ -17,6 +17,27 @@ module Cloudflare
           assert_raises(InvalidOptionError) { transformer.url('/uploads/photo.jpg', preset: :missing) }
         end
 
+        def test_cdn_cgi_is_reserved_for_root_relative_sources_only
+          transformer = Transformer.new(allowed_origins: ['img.example.net/cdn-cgi/imgproxy'])
+
+          ['/cdn-cgi/image/width=1/https://other.example/a.jpg', '/CDN-CGI/image/width=1/a.jpg',
+           '/cdn-cgi;x/image/width=1/https://other.example/a.jpg'].each do |source|
+            assert_raises(InvalidSourceError) { transformer.url(source, width: 10) }
+          end
+          assert_equal '/cdn-cgi/image/width=10/https://img.example.net/cdn-cgi/imgproxy/a.jpg',
+                       transformer.url('https://img.example.net/cdn-cgi/imgproxy/a.jpg', width: 10)
+          assert_equal '/cdn-cgi/image/width=10/uploads/cdn-cgi/a.jpg',
+                       transformer.url('/uploads/cdn-cgi/a.jpg', width: 10)
+        end
+
+        def test_cdn_cgi_is_reserved_on_the_transform_host
+          transformer = Transformer.new(host: 'www.example.com')
+
+          assert_raises(InvalidSourceError) do
+            transformer.url('https://www.example.com/cdn-cgi/image/width=1/https://other.example/a.jpg', width: 10)
+          end
+        end
+
         def test_without_any_options_the_source_is_returned_unchanged
           assert_equal '/uploads/photo.jpg', Transformer.new.url('/uploads/photo.jpg')
           assert_equal 'https://www.example.com/uploads/photo.jpg',

@@ -20,7 +20,8 @@ module Cloudflare
             'https://example.net:8443/a.jpg', 'https://example.net/a.jpg#frag', "/a.jpg\n", '//example.net/a.jpg',
             '/%2f/example.net/a.jpg', '/uploads/../private.jpg', '/uploads/%2e%2e/private.jpg',
             '/uploads/%252e%252e/private.jpg', '/uploads\\..\\private.jpg', '/https://other.example/a.jpg',
-            '/https:/other.example/a.jpg', nil, 42, :'/a.jpg'
+            '/https:/other.example/a.jpg', '/uploads/..;/private.jpg', '/uploads/%2e%2e;x=1/private.jpg',
+            nil, 42, :'/a.jpg'
           ].each do |value|
             assert_raises(InvalidSourceError, "expected #{value.inspect} to be rejected") { Source.new(value) }
           end

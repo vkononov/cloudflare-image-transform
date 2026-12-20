@@ -72,6 +72,8 @@ module Cloudflare
 
         def resolve(source)
           parsed = Source.new(source)
+          raise InvalidSourceError, 'Use a source path outside /cdn-cgi/' if parsed.reserved?(@configuration.host)
+
           unless @configuration.allows?(parsed)
             raise OriginNotAllowedError, "Add #{parsed.host} to allowed_origins or use a root-relative source"
           end

@@ -9,6 +9,7 @@ module Cloudflare
         ENCODED_BYTE = /%([a-f0-9]{2})/i.freeze
         UNSAFE_CHARACTERS = /%[a-f0-9]{2}|[\\\x00-\x1f\x7f]/i.freeze
         DOT_SEGMENTS = %w[. ..].freeze
+        RESERVED_SEGMENT = 'cdn-cgi'.freeze
 
         HOSTNAME = /\A#{HOST}\z/.freeze
 
@@ -35,7 +36,15 @@ module Cloudflare
           "#{authority}#{encode(@path)}#{encode(@query)}"
         end
 
+        def reserved?(transform_host = nil)
+          (@host.nil? || @host == transform_host) && first_segment.casecmp?(RESERVED_SEGMENT)
+        end
+
         private
+
+        def first_segment
+          @decoded_path.split('/', 3)[1].to_s.split(';', 2).first.to_s
+        end
 
         def split(value)
           match = ABSOLUTE.match(value)
@@ -61,7 +70,7 @@ module Cloudflare
         def ambiguous?(decoded)
           segments = decoded.split('/', 3)
           decoded.start_with?('//') || decoded.match?(UNSAFE_CHARACTERS) ||
-            decoded.split('/').any? { |segment| DOT_SEGMENTS.include?(segment) } ||
+            decoded.split('/').any? { |segment| DOT_SEGMENTS.include?(segment.split(';', 2).first.to_s) } ||
             segments[1].to_s.include?(':')
         end
 
