@@ -20,10 +20,16 @@ module Cloudflare
             'https://example.net:8443/a.jpg', 'https://example.net/a.jpg#frag', "/a.jpg\n", '//example.net/a.jpg',
             '/%2f/example.net/a.jpg', '/uploads/../private.jpg', '/uploads/%2e%2e/private.jpg',
             '/uploads/%252e%252e/private.jpg', '/uploads\\..\\private.jpg', '/https://other.example/a.jpg',
-            '/https:/other.example/a.jpg', nil, 42, :'/a.jpg'
+            '/https:/other.example/a.jpg', '/uploads/..;/private.jpg', '/uploads/%2e%2e;x=1/private.jpg',
+            '/cdn-cgi/image/width=1/https://other.example/a.jpg', '/CDN-CGI/image/width=1/a.jpg', nil, 42, :'/a.jpg'
           ].each do |value|
             assert_raises(InvalidSourceError, "expected #{value.inspect} to be rejected") { Source.new(value) }
           end
+        end
+
+        def test_cdn_cgi_is_only_rejected_as_the_first_segment_of_a_relative_path
+          assert_equal '/uploads/cdn-cgi/a.jpg', Source.new('/uploads/cdn-cgi/a.jpg').url
+          assert_equal 'https://img.example.net/cdn-cgi/a.jpg', Source.new('https://img.example.net/cdn-cgi/a.jpg').url
         end
 
         def test_a_url_inside_a_later_path_segment_is_allowed
