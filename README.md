@@ -151,7 +151,7 @@ An option in the call overrides the preset, which overrides `default_options`. P
 
 A source is a root-relative path (`/uploads/photo.jpg`) or an HTTPS URL (`https://img.example.net/photo.jpg`). Credentials, ports, fragments, `..` segments, and paths starting with `//` are rejected.
 
-By default, only your own site and the configured `host` are trusted. A remote URL from any other host raises an error, so a user-supplied URL cannot turn your Cloudflare zone into a free image proxy. Setting `allowed_origins` replaces that default. List every remote host you want to trust, including your own `host` if URLs on it should still work. Root-relative paths are always allowed.
+Root-relative paths are always allowed. By default, a remote URL is accepted only when its host is the configured `host`, and with no `host` set every remote URL is refused. This stops a user-supplied URL from turning your Cloudflare zone into a free image proxy. Setting `allowed_origins` replaces that default. List every remote host you want to trust, including your own `host` if URLs on it should still work.
 
 ```ruby
 config.host = 'www.example.com'
@@ -169,7 +169,7 @@ config.allowed_origins = ['www.example.com', 'img.example.net/uploads', '*.examp
 > Only use `['*']` if you never pass user-supplied URLs. Otherwise anyone can make your zone transform and serve any image on the internet, and you pay for it.
 
 > [!NOTE]
-> The gem only checks the URLs it builds. Also restrict [Sources](https://developers.cloudflare.com/images/optimization/transformations/sources/) in Cloudflare, since anyone can type a transformation URL by hand. Cloudflare checks only the first URL against that list and then follows redirects, so only allow hosts whose redirects you trust.
+> The gem only checks the URLs it builds. Also restrict [Sources](https://developers.cloudflare.com/images/optimization/transformations/sources/) in Cloudflare, since anyone can type a transformation URL by hand. Cloudflare [checks only the initial URL](https://developers.cloudflare.com/images/optimization/transformations/sources/#follow-redirects) against that list and then follows redirects, even to hosts that are not allowed, so only allow hosts whose redirects you trust.
 
 ## Errors
 

@@ -121,6 +121,7 @@ module Cloudflare
           assert_equal 'https://www.example.com/cdn-cgi/image/width=320/https://www.example.com/a.jpg',
                        transformer.url('https://www.example.com/a.jpg', width: 320)
           assert_raises(OriginNotAllowedError) { transformer.url('https://img.example.net/a.jpg', width: 320) }
+          assert_raises(OriginNotAllowedError) { Transformer.new.url('https://www.example.com/a.jpg', width: 320) }
         end
 
         def test_an_origin_list_replaces_the_default_trust_in_the_own_host
