@@ -104,7 +104,7 @@ Every setting is optional. In a Rails app, set them in `config/initializers/clou
 ```ruby
 Cloudflare::Image::Transform.configure do |config|
   config.host = 'www.example.com'
-  config.enabled = !Rails.env.development?
+  config.enabled = true
   config.presets = {card: {width: 640, height: 360, fit: :cover}}
   config.default_options = {format: :auto}
 end
