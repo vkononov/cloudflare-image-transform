@@ -82,7 +82,7 @@ Options are passed as keywords. See the [Cloudflare reference](https://developer
 `srcset` returns one candidate per width, sorted and without duplicates:
 
 ```ruby
-Cloudflare::Image::Transform.srcset('/uploads/photo.jpg', widths: [320, 640, 960])
+Cloudflare::Image::Transform.srcset('/uploads/photo.jpg', widths: [320, 640, 960, 1280])
 # => "/cdn-cgi/image/width=320/uploads/photo.jpg 320w, /cdn-cgi/image/width=640/uploads/photo.jpg 640w, ..."
 ```
 
@@ -90,11 +90,11 @@ Always set `sizes` too. Without it, the browser assumes the image fills the scre
 
 ```erb
 <img src="<%= Cloudflare::Image::Transform.url('/uploads/photo.jpg', width: 640) %>"
-     srcset="<%= Cloudflare::Image::Transform.srcset('/uploads/photo.jpg', widths: [320, 640, 960]) %>"
+     srcset="<%= Cloudflare::Image::Transform.srcset('/uploads/photo.jpg', widths: [320, 640, 960, 1280]) %>"
      sizes="(min-width: 960px) 640px, 100vw">
 ```
 
-* **High-density screens**: Include widths for 2x and 3x screens. For an avatar shown at 48 pixels, use `widths: [48, 96, 144]` with `sizes="48px"`.
+* **High-density screens**: Include widths for 2x and 3x screens. The `1280` above is for the 640 pixel slot on a 2x screen. For an avatar shown at 48 pixels, use `widths: [48, 96, 144]` with `sizes="48px"`.
 * **Cropped images**: With both `width` and `height`, the height scales with each candidate, so every candidate has the same proportions: `srcset('/hero.jpg', widths: [320, 640], width: 640, height: 360, fit: :cover)`.
 
 ## Configuration
