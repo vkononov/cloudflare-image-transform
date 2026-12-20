@@ -18,6 +18,8 @@ module Cloudflare
         def test_unknown_options_and_out_of_range_values_are_rejected
           assert_raises(InvalidOptionError) { Options.normalize(sharpen: 1) }
           assert_raises(InvalidOptionError) { Options.normalize(width: 0) }
+          assert_raises(InvalidOptionError) { Options.normalize(blur: 0) }
+          assert_equal({blur: 1}, Options.normalize(blur: 1))
           assert_raises(InvalidOptionError) { Options.normalize(width: Options::MAX_DIMENSION + 1) }
           assert_raises(InvalidOptionError) { Options.normalize(quality: 101) }
           assert_raises(InvalidOptionError) { Options.normalize(rotate: 45) }

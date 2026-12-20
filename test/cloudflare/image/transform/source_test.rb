@@ -9,6 +9,17 @@ module Cloudflare
                        Source.new("https://IMG.example.net/uploads/a b\u00e9.jpg?variant=1&n=%2F").url
         end
 
+        def test_a_transform_url_is_reserved_on_every_host_but_other_cdn_cgi_paths_are_not
+          [
+            'https://other.example/cdn-cgi/image/width=1/a.jpg', 'https://other.example/CDN-CGI/image/width=1/a.jpg',
+            'https://other.example/cdn-cgi%2Fimage/width=1/a.jpg', 'https://other.example/cdn-cgi;x/image/width=1/a.jpg',
+            'https://other.example/cdn-cgi/image;x/width=1/a.jpg'
+          ].each { |value| assert_predicate Source.new(value), :reserved?, value }
+
+          refute_predicate Source.new('https://other.example/cdn-cgi/trace'), :reserved?
+          refute_predicate Source.new('https://other.example/uploads/cdn-cgi/image/a.jpg'), :reserved?
+        end
+
         def test_relative_paths_stay_relative
           assert_equal '/uploads/photo.jpg?v=2', Source.new('/uploads/photo.jpg?v=2').url
           assert_equal 'https://img.example.net/', Source.new('https://img.example.net').url

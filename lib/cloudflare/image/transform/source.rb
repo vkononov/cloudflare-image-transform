@@ -10,6 +10,7 @@ module Cloudflare
         UNSAFE_CHARACTERS = /%[a-f0-9]{2}|[\\\x00-\x1f\x7f]/i.freeze
         DOT_SEGMENTS = %w[. ..].freeze
         RESERVED_SEGMENT = 'cdn-cgi'.freeze
+        TRANSFORM_SEGMENT = 'image'.freeze
 
         HOSTNAME = /\A#{HOST}\z/.freeze
 
@@ -37,13 +38,15 @@ module Cloudflare
         end
 
         def reserved?(transform_host = nil)
-          (@host.nil? || @host == transform_host) && first_segment.casecmp?(RESERVED_SEGMENT)
+          return false unless segment(1).casecmp?(RESERVED_SEGMENT)
+
+          @host.nil? || @host == transform_host || segment(2).casecmp?(TRANSFORM_SEGMENT)
         end
 
         private
 
-        def first_segment
-          @decoded_path.split('/', 3)[1].to_s.split(';', 2).first.to_s
+        def segment(index)
+          @decoded_path.split('/', index + 2)[index].to_s.split(';', 2).first.to_s
         end
 
         def split(value)
@@ -75,7 +78,7 @@ module Cloudflare
         end
 
         def encode(component)
-          component.b.gsub(%r{%[a-f0-9]{2}|[^a-z0-9_.~!$&'()*+;=:@/?-]}i) do |character|
+          component.b.gsub(%r{%[a-f0-9]{2}|[^a-z0-9_.~!$&*+;=:@/?-]}i) do |character|
             character.start_with?('%') && character.size == 3 ? character : format('%%%02X', character.ord)
           end
         end
