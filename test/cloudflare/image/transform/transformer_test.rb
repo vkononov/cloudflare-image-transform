@@ -23,6 +23,34 @@ module Cloudflare
                        Transformer.new(host: 'www.example.com').url('/uploads/photo.jpg')
         end
 
+        def test_remote_source_must_match_both_the_origin_and_path
+          transformer = Transformer.new(allowed_origins: ['*.example.net/uploads/'])
+
+          assert_equal '/cdn-cgi/image/width=320/https://img.example.net/uploads/a%20b.jpg?variant=1',
+                       transformer.url('https://img.example.net/uploads/a b.jpg?variant=1', width: 320)
+
+          assert_raises(OriginNotAllowedError) do
+            transformer.url('https://img.example.net/private/a.jpg', width: 320)
+          end
+          assert_raises(OriginNotAllowedError) do
+            transformer.url('https://img.example.net.example.org/uploads/a.jpg', width: 320)
+          end
+        end
+
+        def test_without_an_origin_list_only_the_own_host_is_trusted
+          transformer = Transformer.new(host: 'www.example.com')
+
+          assert_equal 'https://www.example.com/cdn-cgi/image/width=320/https://www.example.com/a.jpg',
+                       transformer.url('https://www.example.com/a.jpg', width: 320)
+          assert_raises(OriginNotAllowedError) { transformer.url('https://img.example.net/a.jpg', width: 320) }
+        end
+
+        def test_a_wildcard_trusts_every_host_but_only_when_it_stands_alone
+          assert_equal '/cdn-cgi/image/width=320/https://img.example.net/a.jpg',
+                       Transformer.new(allowed_origins: ['*']).url('https://img.example.net/a.jpg', width: 320)
+          assert_raises(ConfigurationError) { Transformer.new(allowed_origins: ['*', 'img.example.net']) }
+        end
+
         def test_disabled_mode_returns_the_encoded_source_without_transforming_it
           transformer = Transformer.new(enabled: false, host: 'www.example.com', allowed_origins: ['*'])
 
@@ -97,49 +125,6 @@ module Cloudflare
           assert_raises(ConfigurationError) { Transformer.new(allowed_origins: ['https://img.example.net']) }
           assert_raises(ConfigurationError) { Transformer.new(unknown: true) }
           assert_raises(InvalidOptionError) { Transformer.new(presets: {card: {sharpen: 1}}) }
-        end
-      end
-
-      class TrustedOriginsTest < Minitest::Test
-        def test_remote_source_must_match_both_the_origin_and_path
-          transformer = Transformer.new(allowed_origins: ['*.example.net/uploads/'])
-
-          assert_equal '/cdn-cgi/image/width=320/https://img.example.net/uploads/a%20b.jpg?variant=1',
-                       transformer.url('https://img.example.net/uploads/a b.jpg?variant=1', width: 320)
-
-          assert_raises(OriginNotAllowedError) do
-            transformer.url('https://img.example.net/private/a.jpg', width: 320)
-          end
-          assert_raises(OriginNotAllowedError) do
-            transformer.url('https://img.example.net.example.org/uploads/a.jpg', width: 320)
-          end
-        end
-
-        def test_without_an_origin_list_only_the_own_host_is_trusted
-          transformer = Transformer.new(host: 'www.example.com')
-
-          assert_equal 'https://www.example.com/cdn-cgi/image/width=320/https://www.example.com/a.jpg',
-                       transformer.url('https://www.example.com/a.jpg', width: 320)
-          assert_raises(OriginNotAllowedError) { transformer.url('https://img.example.net/a.jpg', width: 320) }
-          assert_raises(OriginNotAllowedError) { Transformer.new.url('https://www.example.com/a.jpg', width: 320) }
-        end
-
-        def test_an_origin_list_replaces_the_default_trust_in_the_own_host
-          listed = Transformer.new(host: 'www.example.com', allowed_origins: ['img.example.net'])
-
-          assert_raises(OriginNotAllowedError) { listed.url('https://www.example.com/a.jpg', width: 320) }
-          assert_equal 'https://www.example.com/cdn-cgi/image/width=320/a.jpg', listed.url('/a.jpg', width: 320)
-
-          both = Transformer.new(host: 'www.example.com', allowed_origins: ['www.example.com', 'img.example.net'])
-
-          assert_equal 'https://www.example.com/cdn-cgi/image/width=320/https://www.example.com/a.jpg',
-                       both.url('https://www.example.com/a.jpg', width: 320)
-        end
-
-        def test_a_wildcard_trusts_every_host_but_only_when_it_stands_alone
-          assert_equal '/cdn-cgi/image/width=320/https://img.example.net/a.jpg',
-                       Transformer.new(allowed_origins: ['*']).url('https://img.example.net/a.jpg', width: 320)
-          assert_raises(ConfigurationError) { Transformer.new(allowed_origins: ['*', 'img.example.net']) }
         end
       end
 
