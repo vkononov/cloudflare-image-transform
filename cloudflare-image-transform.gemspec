@@ -8,7 +8,8 @@ Gem::Specification.new do |spec|
 
   spec.summary = 'Build and validate Cloudflare Image Transformations URLs and srcsets in Ruby'
   spec.description = 'Builds Cloudflare Image Transformations URLs and responsive srcset values in plain Ruby. ' \
-                     'Validates options, supports presets, and restricts sources to trusted origins.'
+                     'Validates options, supports presets, and restricts sources to trusted origins. ' \
+                     'No framework required.'
   spec.homepage = 'https://github.com/vkononov/cloudflare-image-transform'
   spec.license = 'MIT'
   spec.required_ruby_version = '>= 2.6.0'
