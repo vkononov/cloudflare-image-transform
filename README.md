@@ -25,6 +25,7 @@ Supports **Ruby 2.6 → latest**, with the full Ruby matrix tested daily in CI.
   - [Usage](#usage)
 - [Responsive Images](#responsive-images)
 - [Configuration](#configuration)
+  - [Presets](#presets)
 - [Trusted Origins](#trusted-origins)
 - [Errors](#errors)
 - [Development](#development)
@@ -114,10 +115,8 @@ end
 | `host` | none | Returns absolute URLs on this host. Use it for emails, feeds, and anything shown outside your site |
 | `enabled` | `true` | Turns transformations off. The `/cdn-cgi/image` path only exists on Cloudflare, so turn the gem off in development and test to keep images loading |
 | `allowed_origins` | none | Remote hosts the gem builds URLs for. See [Trusted Origins](#trusted-origins) |
-| `presets` | none | Named sets of options, used with `preset: :card` |
+| `presets` | none | Named sets of options that you define and pick with `preset:`. See below |
 | `default_options` | none | Options added to every call |
-
-An option in the call overrides the preset, which overrides the defaults. Pass `nil` to remove an inherited option.
 
 When `enabled` is `false`, calls are still validated. `url` returns the encoded source and `srcset` returns `nil`.
 
@@ -127,6 +126,26 @@ For different settings in one place, use a separate transformer. Pass settings o
 shop = Cloudflare::Image::Transform::Transformer.new(host: 'shop.example.com')
 shop.url('/products/chair.jpg', width: 400)
 ```
+
+### Presets
+
+A preset is a name for a set of options that you use in several places. Define as many as you need, with names of your choice:
+
+```ruby
+config.presets = {
+  card: {width: 640, height: 360, fit: :cover},
+  avatar: {width: 48, height: 48, fit: :cover}
+}
+```
+
+Pick one with `preset:`. The gem expands the name into the options, so Cloudflare only ever sees the final URL:
+
+```ruby
+Cloudflare::Image::Transform.url('/uploads/photo.jpg', preset: :card)
+# => "/cdn-cgi/image/fit=cover,height=360,width=640/uploads/photo.jpg"
+```
+
+An option in the call overrides the preset, which overrides `default_options`. Pass `nil` to remove an inherited option.
 
 ## Trusted Origins
 
