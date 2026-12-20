@@ -5,20 +5,26 @@ Gem::Specification.new do |spec|
   spec.version = Cloudflare::Image::Transform::VERSION
   spec.authors = ['Vadim Kononov']
   spec.email = ['vadim@konoson.com']
-  spec.summary = 'Build and validate Cloudflare Image Transformations URLs in Ruby'
+
+  spec.summary = 'Build and validate Cloudflare Image Transformations URLs and srcsets in Ruby'
+  spec.description = 'Builds Cloudflare Image Transformations URLs and responsive srcset values in plain Ruby. ' \
+                     'Validates options, supports presets, and restricts sources to trusted origins.'
   spec.homepage = 'https://github.com/vkononov/cloudflare-image-transform'
   spec.license = 'MIT'
   spec.required_ruby_version = '>= 2.6.0'
 
   spec.metadata['homepage_uri'] = spec.homepage
-  spec.metadata['source_code_uri'] = "#{spec.homepage}/tree/main"
+  spec.metadata['source_code_uri'] = spec.homepage
   spec.metadata['changelog_uri'] = "#{spec.homepage}/releases"
   spec.metadata['rubygems_mfa_required'] = 'true'
 
+  # Ship only what the gem needs at runtime: the library code plus the license
+  # and readme. Using an allowlist keeps tests, tooling, and CI config out of
+  # the package even as new development files are added over time.
   root_files = %w[LICENSE.txt README.md]
-  spec.files = IO.popen(%w[git ls-files -z], chdir: __dir__) do |files|
-    files.readlines("\x0", chomp: true).select do |path|
-      path.start_with?('lib/') || root_files.include?(path)
+  spec.files = IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) do |ls|
+    ls.readlines("\x0", chomp: true).select do |f|
+      f.start_with?('lib/') || root_files.include?(f)
     end
   end
   spec.require_paths = ['lib']
