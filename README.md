@@ -102,7 +102,7 @@ Always set `sizes` too. Without it, the browser assumes the image fills the scre
 
 ## Configuration
 
-In a Rails app, set them in `config/initializers/cloudflare_image_transform.rb`:
+Configure the gem once, when your app boots. In a Rails app, use `config/initializers/cloudflare_image_transform.rb`:
 
 ```ruby
 Cloudflare::Image::Transform.configure do |config|
