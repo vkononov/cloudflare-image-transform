@@ -36,11 +36,15 @@ module Cloudflare
           "#{authority}#{encode(@path)}#{encode(@query)}"
         end
 
-        def reserved?
-          @host.nil? && @decoded_path.split('/', 3)[1].to_s.casecmp?(RESERVED_SEGMENT)
+        def reserved?(transform_host = nil)
+          (@host.nil? || @host == transform_host) && first_segment.casecmp?(RESERVED_SEGMENT)
         end
 
         private
+
+        def first_segment
+          @decoded_path.split('/', 3)[1].to_s.split(';', 2).first.to_s
+        end
 
         def split(value)
           match = ABSOLUTE.match(value)
