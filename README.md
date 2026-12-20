@@ -10,6 +10,9 @@ Build [Cloudflare Image Transformations](https://developers.cloudflare.com/image
 
 Supports **Ruby 2.6 → latest**, with the full Ruby matrix tested daily in CI.
 
+> [!TIP]
+> **Using Rails?** [cloudflare-image-transform-rails](https://github.com/vkononov/cloudflare-image-transform-rails) adds a `cloudflare_image_tag` view helper that builds the whole `<img>` tag, turns transformations off in development and test, and logs a warning when `sizes` is missing. It is built on this gem and shares its configuration.
+
 ## Features
 
 * **Zero configuration**: `url` and `srcset` work out of the box.
