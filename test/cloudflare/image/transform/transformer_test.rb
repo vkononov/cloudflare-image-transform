@@ -38,6 +38,12 @@ module Cloudflare
           end
         end
 
+        def test_a_transform_url_on_any_host_cannot_be_nested
+          transformer = Transformer.new(allowed_origins: ['*'])
+
+          assert_raises(InvalidSourceError) { transformer.url('https://other.example/CDN-CGI/image/width=1/a.jpg', width: 10) }
+        end
+
         def test_without_any_options_the_source_is_returned_unchanged
           assert_equal '/uploads/photo.jpg', Transformer.new.url('/uploads/photo.jpg')
           assert_equal 'https://www.example.com/uploads/photo.jpg',
@@ -48,7 +54,7 @@ module Cloudflare
           transformer = Transformer.new(enabled: false, host: 'www.example.com', allowed_origins: ['*'])
 
           assert_equal '/photo.jpg', transformer.url('/photo.jpg', width: 320)
-          assert_equal '/a.jpg?%22%3E%3Cimg%20src=x%20onerror=alert(1)%3E',
+          assert_equal '/a.jpg?%22%3E%3Cimg%20src=x%20onerror=alert%281%29%3E',
                        transformer.url('/a.jpg?"><img src=x onerror=alert(1)>', width: 320)
           assert_equal 'https://img.example.net/a%20b.jpg', transformer.url('https://IMG.example.net/a b.jpg')
         end

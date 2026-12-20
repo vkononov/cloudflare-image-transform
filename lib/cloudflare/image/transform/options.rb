@@ -18,7 +18,7 @@ module Cloudflare
           rotate: %w[90 180 270],
           flip: %w[h v hv],
           anim: %w[true false],
-          blur: [0..250],
+          blur: [1..250],
           onerror: %w[redirect]
         }.each_value(&:freeze).freeze
 
