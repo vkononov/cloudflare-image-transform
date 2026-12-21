@@ -150,6 +150,24 @@ Cloudflare::Image::Transform.url('/uploads/photo.jpg', preset: :card)
 
 An option in the call overrides the preset, which overrides `default_options`. Pass `nil` to remove an inherited option.
 
+A preset can also hold the `widths` and `sizes` of a responsive image, so each slot is described in one place:
+
+```ruby
+config.presets = {
+  article: {widths: [480, 720, 1080, 1440, 1728], sizes: '(min-width: 928px) 864px, calc(100vw - 32px)'}
+}
+```
+
+`srcset` uses the preset's `widths` when the call gives none, and a `widths:` in the call replaces them. The gem does not read `sizes`. Get it back with `preset`, to fill in the `sizes` attribute:
+
+```ruby
+Cloudflare::Image::Transform.srcset('/uploads/photo.jpg', preset: :article)
+Cloudflare::Image::Transform.preset(:article)[:sizes]
+# => "(min-width: 928px) 864px, calc(100vw - 32px)"
+```
+
+Write `sizes` in `px`, `vw` and `calc`. A `rem` in `sizes` does not follow a font size that your CSS sets on `html`, so it can disagree with your layout.
+
 ## Trusted Origins
 
 A source is a root-relative path (`/uploads/photo.jpg`) or an HTTPS URL (`https://img.example.net/photo.jpg`). Credentials, ports, fragments, `..` segments, and paths starting with `//` are rejected.

@@ -19,9 +19,16 @@ module Cloudflare
           @configuration.enabled ? render(original, merged) : original
         end
 
-        # Builds a srcset value with one candidate per width. A height scales with the width,
-        # using the width and height given in the call or preset as the aspect ratio.
-        def srcset(source, widths:, preset: nil, **options)
+        # Returns a preset as defined: its options plus any `widths` and `sizes`.
+        def preset(name)
+          fetch_preset(name)
+        end
+
+        # Builds a srcset value with one candidate per width. The widths come from the call or, when
+        # the call gives none, from the preset. A height scales with the width, using the width and
+        # height given in the call or preset as the aspect ratio.
+        def srcset(source, widths: nil, preset: nil, **options)
+          widths ||= fetch_preset(preset)[:widths] if preset
           candidates = candidates(merge_options(preset, options), widths)
           original = resolve(source)
           return unless @configuration.enabled
@@ -43,17 +50,9 @@ module Cloudflare
         end
 
         def candidates(options, widths)
-          unless widths.is_a?(Array) && !widths.empty?
-            raise InvalidOptionError, 'srcset requires a nonempty list of widths'
-          end
-
-          widths.map { |width| candidate_width(width) }.uniq.sort.map do |width|
+          Options.widths(widths).map do |width|
             options.merge(width: width, height: scaled_height(options, width)).compact
           end
-        end
-
-        def candidate_width(width)
-          Options.normalize(width: width)[:width] || raise(InvalidOptionError, 'srcset widths cannot be nil')
         end
 
         def scaled_height(options, width)
@@ -67,6 +66,10 @@ module Cloudflare
         def preset_options(name)
           return {} if name.nil?
 
+          fetch_preset(name).reject { |key, _| Options::PRESET_KEYS.include?(key) }
+        end
+
+        def fetch_preset(name)
           @configuration.presets.fetch(name.to_s) { raise InvalidOptionError, "Unknown preset #{name.inspect}" }
         end
 

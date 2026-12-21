@@ -22,6 +22,10 @@ module Cloudflare
           onerror: %w[redirect]
         }.each_value(&:freeze).freeze
 
+        # Keys a preset can hold besides the options above. They describe the responsive image
+        # rather than a transformation, so they never reach the URL.
+        PRESET_KEYS = %i[widths sizes].freeze
+
         module_function
 
         def normalize(options)
@@ -32,6 +36,31 @@ module Cloudflare
 
             normalized[name] = normalize_value(name, value)
           end
+        end
+
+        def preset(values)
+          extras, options = values.partition { |key, _| PRESET_KEYS.include?(key.to_s.to_sym) }.map(&:to_h)
+          normalize(options).merge(preset_extras(extras)).freeze
+        end
+
+        def preset_extras(extras)
+          found = extras.to_h { |key, value| [key.to_s.to_sym, value] }.compact
+          found[:widths] = widths(found[:widths]).freeze if found.key?(:widths)
+          found[:sizes] = sizes(found[:sizes]) if found.key?(:sizes)
+          found
+        end
+
+        def widths(values)
+          raise InvalidOptionError, 'widths must be a nonempty list' unless values.is_a?(Array) && !values.empty?
+
+          values.map { |width| normalize(width: width)[:width] || raise(InvalidOptionError, 'widths cannot be nil') }
+                .uniq.sort
+        end
+
+        def sizes(value)
+          raise InvalidOptionError, 'sizes must be a nonempty string' unless value.is_a?(String) && !value.strip.empty?
+
+          value.dup.freeze
         end
 
         def normalize_value(name, value)
