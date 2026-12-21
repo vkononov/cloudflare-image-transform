@@ -27,6 +27,10 @@ module Cloudflare
         def srcset(source, **options)
           Transformer.new(configuration).srcset(source, **options)
         end
+
+        def preset(name)
+          Transformer.new(configuration).preset(name)
+        end
       end
     end
   end

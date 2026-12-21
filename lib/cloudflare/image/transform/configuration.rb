@@ -28,8 +28,8 @@ module Cloudflare
         end
 
         def presets=(values)
-          @presets = values.each_with_object({}) do |(name, options), presets|
-            presets[name.to_s] = Options.normalize(options).freeze
+          @presets = values.each_with_object({}) do |(name, preset), presets|
+            presets[name.to_s] = Options.preset(preset)
           end.freeze
         end
 
