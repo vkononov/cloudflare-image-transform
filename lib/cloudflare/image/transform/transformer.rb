@@ -64,7 +64,9 @@ module Cloudflare
         end
 
         def configured_host
-          @configuration.host || raise(InvalidOptionError, 'absolute needs a host. Set host in the configuration')
+          return @configuration.host if @configuration.host || !@configuration.enabled
+
+          raise InvalidOptionError, 'absolute needs a host. Set host in the configuration'
         end
 
         def call_hostname(host)

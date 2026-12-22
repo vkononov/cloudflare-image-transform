@@ -35,6 +35,14 @@ module Cloudflare
           assert_raises(InvalidOptionError) { Transformer.new(host: 'www.example.com').url('/a.jpg', absolute: 'yes') }
         end
 
+        def test_absolute_without_a_host_is_harmless_when_transformations_are_off
+          transformer = Transformer.new(enabled: false)
+
+          assert_equal '/a.jpg', transformer.url('/a.jpg', width: 1, absolute: true)
+          assert_nil transformer.srcset('/a.jpg', widths: [100], absolute: true)
+          assert_raises(InvalidOptionError) { transformer.url('/a.jpg', absolute: 'yes') }
+        end
+
         def test_a_call_can_name_the_host_instead
           transformer = Transformer.new(host: 'www.example.com')
 
