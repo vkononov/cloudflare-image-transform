@@ -26,6 +26,7 @@ Supports **Ruby 2.6 → latest**, with the full Ruby matrix tested daily in CI.
 - [Getting Started](#getting-started)
   - [Installation](#installation)
   - [Usage](#usage)
+- [Absolute URLs](#absolute-urls)
 - [Responsive Images](#responsive-images)
 - [Configuration](#configuration)
   - [Presets](#presets)
@@ -80,6 +81,21 @@ Options are passed as keywords. See the [Cloudflare reference](https://developer
 | `anim` | Keep or drop the frames of an animated image |
 | `onerror` | `:redirect` sends the browser to the original image if the transformation fails (same Cloudflare zone only) |
 
+## Absolute URLs
+
+URLs are root-relative by default, such as `/cdn-cgi/image/width=400/uploads/photo.jpg`. Emails, feeds and anything else shown outside your site need absolute URLs. Pass `absolute: true` to `url` or `srcset` to get one for a single image. It uses the `host` setting:
+
+```ruby
+Cloudflare::Image::Transform.configure { |config| config.host = 'www.example.com' }
+
+Cloudflare::Image::Transform.url('/uploads/photo.jpg', width: 400, absolute: true)
+# => "https://www.example.com/cdn-cgi/image/format=auto,width=400/uploads/photo.jpg"
+```
+
+To make every URL absolute, set `config.absolute = true`. A call can still pass `absolute: false` to get a relative URL.
+
+For a different host, name it in the call with `host: 'cdn.example.com'`. Combining `host:` with `absolute: false` raises `InvalidOptionError`. Without `host` set, `absolute: true` raises `InvalidOptionError`. Neither option makes a host trusted for remote images, they only change how the URL is written. When `enabled` is `false`, the source is returned as it is, so URLs stay relative.
+
 ## Responsive Images
 
 `srcset` returns one candidate per width, sorted and without duplicates:
@@ -115,7 +131,8 @@ end
 
 | Setting | Default | Purpose |
 |---------|---------|---------|
-| `host` | none | Returns absolute URLs on this host. Use it for emails, feeds, and anything shown outside your site |
+| `host` | none | Your site's host. Used for absolute URLs, and the only remote host trusted by default. See [Absolute URLs](#absolute-urls) |
+| `absolute` | `false` | Makes every URL absolute, on `host`. See [Absolute URLs](#absolute-urls) |
 | `enabled` | `true` | Turns transformations off. The `/cdn-cgi/image` path only exists on Cloudflare, so turn the gem off in development and test to keep images loading |
 | `allowed_origins` | none | Remote hosts the gem builds URLs for. See [Trusted Origins](#trusted-origins) |
 | `presets` | none | Named sets of options that you define and pick with `preset:`. See below |

@@ -48,7 +48,7 @@ module Cloudflare
           assert_equal '/uploads/photo.jpg', Transformer.new(default_options: {}).url('/uploads/photo.jpg')
           transformer = Transformer.new(host: 'www.example.com', default_options: {})
 
-          assert_equal 'https://www.example.com/uploads/photo.jpg', transformer.url('/uploads/photo.jpg')
+          assert_equal '/uploads/photo.jpg', transformer.url('/uploads/photo.jpg')
         end
 
         def test_disabled_mode_returns_the_encoded_source_without_transforming_it
@@ -146,7 +146,7 @@ module Cloudflare
         def test_without_an_origin_list_only_the_own_host_is_trusted
           transformer = Transformer.new(host: 'www.example.com')
 
-          assert_equal 'https://www.example.com/cdn-cgi/image/format=auto,width=320/https://www.example.com/a.jpg',
+          assert_equal '/cdn-cgi/image/format=auto,width=320/https://www.example.com/a.jpg',
                        transformer.url('https://www.example.com/a.jpg', width: 320)
           assert_raises(OriginNotAllowedError) { transformer.url('https://img.example.net/a.jpg', width: 320) }
           assert_raises(OriginNotAllowedError) { Transformer.new.url('https://www.example.com/a.jpg', width: 320) }
@@ -156,12 +156,12 @@ module Cloudflare
           listed = Transformer.new(host: 'www.example.com', allowed_origins: ['img.example.net'])
 
           assert_raises(OriginNotAllowedError) { listed.url('https://www.example.com/a.jpg', width: 320) }
-          assert_equal 'https://www.example.com/cdn-cgi/image/format=auto,width=320/a.jpg',
+          assert_equal '/cdn-cgi/image/format=auto,width=320/a.jpg',
                        listed.url('/a.jpg', width: 320)
 
           both = Transformer.new(host: 'www.example.com', allowed_origins: ['www.example.com', 'img.example.net'])
 
-          assert_equal 'https://www.example.com/cdn-cgi/image/format=auto,width=320/https://www.example.com/a.jpg',
+          assert_equal '/cdn-cgi/image/format=auto,width=320/https://www.example.com/a.jpg',
                        both.url('https://www.example.com/a.jpg', width: 320)
         end
 
@@ -183,9 +183,9 @@ module Cloudflare
             config.presets = {card: {width: 640, fit: :cover}}
           end
 
-          assert_equal 'https://www.example.com/cdn-cgi/image/fit=cover,format=auto,width=640/photo.jpg',
+          assert_equal '/cdn-cgi/image/fit=cover,format=auto,width=640/photo.jpg',
                        Transform.url('/photo.jpg', preset: :card)
-          assert_equal 'https://www.example.com/cdn-cgi/image/fit=cover,format=auto,width=320/photo.jpg 320w',
+          assert_equal '/cdn-cgi/image/fit=cover,format=auto,width=320/photo.jpg 320w',
                        Transform.srcset('/photo.jpg', preset: :card, widths: [320])
         end
       end
