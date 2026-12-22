@@ -13,11 +13,11 @@ module Cloudflare
             presets: {card: {'widths' => [640, '320', 640], sizes: '(min-width: 768px) 50vw, 100vw', fit: :cover}}
           )
 
-          assert_equal '/cdn-cgi/image/fit=cover/photo.jpg', transformer.url('/photo.jpg', preset: :card)
-          assert_equal '/cdn-cgi/image/fit=cover,width=320/photo.jpg 320w, ' \
-                       '/cdn-cgi/image/fit=cover,width=640/photo.jpg 640w',
+          assert_equal '/cdn-cgi/image/fit=cover,format=auto/photo.jpg', transformer.url('/photo.jpg', preset: :card)
+          assert_equal '/cdn-cgi/image/fit=cover,format=auto,width=320/photo.jpg 320w, ' \
+                       '/cdn-cgi/image/fit=cover,format=auto,width=640/photo.jpg 640w',
                        transformer.srcset('/photo.jpg', preset: :card)
-          assert_equal '/cdn-cgi/image/fit=cover,width=100/photo.jpg 100w',
+          assert_equal '/cdn-cgi/image/fit=cover,format=auto,width=100/photo.jpg 100w',
                        transformer.srcset('/photo.jpg', preset: :card, widths: [100])
           assert_equal({fit: 'cover', widths: [320, 640], sizes: '(min-width: 768px) 50vw, 100vw'},
                        transformer.preset(:card))
@@ -44,7 +44,7 @@ module Cloudflare
           Transform.configure { |config| config.presets = {card: {width: 640, widths: [320], sizes: '100vw'}} }
 
           assert_equal({width: 640, widths: [320], sizes: '100vw'}, Transform.preset(:card))
-          assert_equal '/cdn-cgi/image/width=320/a.jpg 320w', Transform.srcset('/a.jpg', preset: :card)
+          assert_equal '/cdn-cgi/image/format=auto,width=320/a.jpg 320w', Transform.srcset('/a.jpg', preset: :card)
         end
       end
     end
