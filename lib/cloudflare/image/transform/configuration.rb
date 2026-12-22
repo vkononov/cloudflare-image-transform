@@ -5,7 +5,7 @@ module Cloudflare
         DEFAULT_OPTIONS = Options.normalize(format: :auto).freeze
 
         attr_accessor :enabled
-        attr_reader :host, :presets, :default_options, :absolute
+        attr_reader :absolute, :default_options, :host, :presets
 
         def initialize
           @enabled = true
