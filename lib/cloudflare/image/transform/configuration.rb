@@ -5,10 +5,11 @@ module Cloudflare
         DEFAULT_OPTIONS = Options.normalize(format: :auto).freeze
 
         attr_accessor :enabled
-        attr_reader :host, :presets, :default_options
+        attr_reader :host, :presets, :default_options, :absolute
 
         def initialize
           @enabled = true
+          @absolute = false
           @origins = [].freeze
           @any_origin = false
           @presets = {}.freeze
@@ -17,6 +18,12 @@ module Cloudflare
 
         def host=(value)
           @host = value.nil? ? nil : Source.hostname(value).freeze
+        end
+
+        def absolute=(value)
+          raise ConfigurationError, 'absolute must be true or false' unless [true, false].include?(value)
+
+          @absolute = value
         end
 
         def allowed_origins=(values)

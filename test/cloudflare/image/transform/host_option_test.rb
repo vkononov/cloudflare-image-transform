@@ -21,6 +21,28 @@ module Cloudflare
                        transformer.srcset('/a.jpg', widths: [100, 200], absolute: true)
         end
 
+        def test_every_url_can_be_made_absolute_with_a_setting
+          transformer = Transformer.new(host: 'www.example.com', absolute: true)
+
+          assert_equal 'https://www.example.com/cdn-cgi/image/format=auto,width=1/a.jpg',
+                       transformer.url('/a.jpg', width: 1)
+          assert_equal 'https://www.example.com/cdn-cgi/image/format=auto,width=1/a.jpg 1w',
+                       transformer.srcset('/a.jpg', widths: [1])
+        end
+
+        def test_a_call_can_ask_for_a_relative_url_when_the_setting_makes_them_absolute
+          transformer = Transformer.new(host: 'www.example.com', absolute: true)
+
+          assert_equal '/cdn-cgi/image/format=auto,width=1/a.jpg', transformer.url('/a.jpg', width: 1, absolute: false)
+          assert_equal 'https://mail.example.com/cdn-cgi/image/format=auto,width=1/a.jpg',
+                       transformer.url('/a.jpg', width: 1, host: 'mail.example.com')
+        end
+
+        def test_the_absolute_setting_needs_a_host_and_a_boolean
+          assert_raises(InvalidOptionError) { Transformer.new(absolute: true).url('/a.jpg', width: 1) }
+          assert_raises(ConfigurationError) { Transformer.new(absolute: 'yes') }
+        end
+
         def test_an_image_without_transformations_can_be_absolute_too
           transformer = Transformer.new(host: 'www.example.com', default_options: {format: nil})
 

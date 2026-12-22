@@ -47,20 +47,20 @@ module Cloudflare
           @configuration.public_send(setter, value)
         end
 
-        # URLs are root-relative unless the call asks otherwise. `absolute: true` uses the configured
-        # host and `host:` names one. Neither makes a host trusted, they only decide how the URL is written.
+        # URLs are root-relative unless the call asks otherwise, or the `absolute` setting does. `absolute: true`
+        # uses the configured host and `host:` names one. Neither makes a host trusted, they only decide how
+        # the URL is written.
         def take_host(options)
           host = options.delete(:host)
           absolute = options.delete(:absolute)
           raise InvalidOptionError, 'absolute must be true or false' unless [true, false, nil].include?(absolute)
-
-          if host.nil?
-            absolute ? configured_host : nil
-          elsif absolute == false
+          if absolute == false && !host.nil?
             raise InvalidOptionError, 'absolute: false contradicts host. Drop one of them'
-          else
-            call_hostname(host)
           end
+          return call_hostname(host) unless host.nil?
+
+          absolute = @configuration.absolute if absolute.nil?
+          absolute ? configured_host : nil
         end
 
         def configured_host
