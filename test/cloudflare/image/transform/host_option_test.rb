@@ -44,6 +44,13 @@ module Cloudflare
                        Transformer.new.url('/a.jpg', width: 1, host: 'mail.example.com')
         end
 
+        def test_absolute_false_cannot_be_combined_with_a_host
+          transformer = Transformer.new(host: 'www.example.com')
+
+          assert_raises(InvalidOptionError) { transformer.url('/a.jpg', absolute: false, host: 'mail.example.com') }
+          assert_equal '/cdn-cgi/image/format=auto,width=1/a.jpg', transformer.url('/a.jpg', width: 1, absolute: false)
+        end
+
         def test_a_host_must_be_a_hostname
           ['https://www.example.com', 'www.example.com/path', 'www.example.com:8080', '', 5].each do |host|
             assert_raises(InvalidOptionError, "host: #{host.inspect}") { Transformer.new.url('/a.jpg', host: host) }

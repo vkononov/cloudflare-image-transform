@@ -54,9 +54,13 @@ module Cloudflare
           absolute = options.delete(:absolute)
           raise InvalidOptionError, 'absolute must be true or false' unless [true, false, nil].include?(absolute)
 
-          return call_hostname(host) unless host.nil?
-
-          absolute ? configured_host : nil
+          if host.nil?
+            absolute ? configured_host : nil
+          elsif absolute == false
+            raise InvalidOptionError, 'absolute: false contradicts host. Drop one of them'
+          else
+            call_hostname(host)
+          end
         end
 
         def configured_host

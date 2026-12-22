@@ -92,7 +92,7 @@ Cloudflare::Image::Transform.url('/uploads/photo.jpg', width: 400, absolute: tru
 # => "https://www.example.com/cdn-cgi/image/format=auto,width=400/uploads/photo.jpg"
 ```
 
-For a different host, name it in the call with `host: 'cdn.example.com'`. Without `host` set, `absolute: true` raises `InvalidOptionError`. Neither option makes a host trusted for remote images, they only change how the URL is written. When `enabled` is `false`, the source is returned as it is, so URLs stay relative.
+For a different host, name it in the call with `host: 'cdn.example.com'`. Combining `host:` with `absolute: false` raises `InvalidOptionError`. Without `host` set, `absolute: true` raises `InvalidOptionError`. Neither option makes a host trusted for remote images, they only change how the URL is written. When `enabled` is `false`, the source is returned as it is, so URLs stay relative.
 
 ## Responsive Images
 
