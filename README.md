@@ -121,6 +121,8 @@ end
 | `presets` | none | Named sets of options that you define and pick with `preset:`. See below |
 | `default_options` | `{format: :auto}` | Options added to every call, on top of the default. Use `format: nil` to remove the automatic format |
 
+`default_options` always starts from `{format: :auto}`, so setting it to `{}` keeps the automatic format. Earlier versions added no format. To keep that behavior, set `config.default_options = {format: nil}`.
+
 When `enabled` is `false`, calls are still validated. `url` returns the encoded source and `srcset` returns `nil`.
 
 For different settings in one place, use a separate transformer. Pass settings or a `Configuration` object, not both:
