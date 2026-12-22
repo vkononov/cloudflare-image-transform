@@ -45,8 +45,8 @@ module Cloudflare
         end
 
         def test_without_any_options_the_source_is_returned_unchanged
-          assert_equal '/uploads/photo.jpg', Transformer.new(default_options: {format: nil}).url('/uploads/photo.jpg')
-          transformer = Transformer.new(host: 'www.example.com', default_options: {format: nil})
+          assert_equal '/uploads/photo.jpg', Transformer.new(default_options: {}).url('/uploads/photo.jpg')
+          transformer = Transformer.new(host: 'www.example.com', default_options: {})
 
           assert_equal 'https://www.example.com/uploads/photo.jpg', transformer.url('/uploads/photo.jpg')
         end
