@@ -83,14 +83,16 @@ Options are passed as keywords. See the [Cloudflare reference](https://developer
 
 ## Absolute URLs
 
-URLs are root-relative by default, such as `/cdn-cgi/image/width=400/uploads/photo.jpg`. Emails, feeds and anything else shown outside your site need absolute URLs. Pass `host:` to `url` or `srcset` to get one for a single image:
+URLs are root-relative by default, such as `/cdn-cgi/image/width=400/uploads/photo.jpg`. Emails, feeds and anything else shown outside your site need absolute URLs. Pass `absolute: true` to `url` or `srcset` to get one for a single image. It uses the `host` setting:
 
 ```ruby
-Cloudflare::Image::Transform.url('/uploads/photo.jpg', width: 400, host: 'www.example.com')
+Cloudflare::Image::Transform.configure { |config| config.host = 'www.example.com' }
+
+Cloudflare::Image::Transform.url('/uploads/photo.jpg', width: 400, absolute: true)
 # => "https://www.example.com/cdn-cgi/image/format=auto,width=400/uploads/photo.jpg"
 ```
 
-The `host` setting makes every URL absolute. With it set, `host: nil` in a call gives a root-relative URL. A `host:` in a call only changes how the URL is written. It does not make that host a trusted origin for remote images.
+For a different host, name it in the call with `host: 'cdn.example.com'`. Without `host` set, `absolute: true` raises `InvalidOptionError`. Neither option makes a host trusted for remote images, they only change how the URL is written. When `enabled` is `false`, the source is returned as it is, so URLs stay relative.
 
 ## Responsive Images
 
@@ -127,7 +129,7 @@ end
 
 | Setting | Default | Purpose |
 |---------|---------|---------|
-| `host` | none | Makes every URL absolute, on this host. By default, URLs are root-relative. See [Absolute URLs](#absolute-urls) |
+| `host` | none | Your site's host. Used by `absolute: true`, and the only remote host trusted by default. See [Absolute URLs](#absolute-urls) |
 | `enabled` | `true` | Turns transformations off. The `/cdn-cgi/image` path only exists on Cloudflare, so turn the gem off in development and test to keep images loading |
 | `allowed_origins` | none | Remote hosts the gem builds URLs for. See [Trusted Origins](#trusted-origins) |
 | `presets` | none | Named sets of options that you define and pick with `preset:`. See below |

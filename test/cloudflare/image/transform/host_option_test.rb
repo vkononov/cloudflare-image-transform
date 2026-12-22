@@ -4,29 +4,44 @@ module Cloudflare
   module Image
     module Transform
       class HostOptionTest < Minitest::Test
-        def test_a_call_can_ask_for_an_absolute_url_when_no_host_is_configured
-          transformer = Transformer.new
+        def test_urls_are_relative_even_when_a_host_is_configured
+          transformer = Transformer.new(host: 'www.example.com')
+
+          assert_equal '/cdn-cgi/image/format=auto,width=400/a.jpg', transformer.url('/a.jpg', width: 400)
+          assert_equal '/cdn-cgi/image/format=auto,width=400/a.jpg 400w', transformer.srcset('/a.jpg', widths: [400])
+        end
+
+        def test_a_call_can_ask_for_an_absolute_url_on_the_configured_host
+          transformer = Transformer.new(host: 'www.example.com')
 
           assert_equal 'https://www.example.com/cdn-cgi/image/format=auto,width=400/a.jpg',
-                       transformer.url('/a.jpg', width: 400, host: 'www.example.com')
-          assert_equal '/cdn-cgi/image/format=auto,width=400/a.jpg', transformer.url('/a.jpg', width: 400)
-        end
-
-        def test_a_call_host_applies_to_every_srcset_candidate
-          srcset = Transformer.new.srcset('/a.jpg', widths: [100, 200], host: 'www.example.com')
-
+                       transformer.url('/a.jpg', width: 400, absolute: true)
           assert_equal 'https://www.example.com/cdn-cgi/image/format=auto,width=100/a.jpg 100w, ' \
-                       'https://www.example.com/cdn-cgi/image/format=auto,width=200/a.jpg 200w', srcset
+                       'https://www.example.com/cdn-cgi/image/format=auto,width=200/a.jpg 200w',
+                       transformer.srcset('/a.jpg', widths: [100, 200], absolute: true)
         end
 
-        def test_a_call_host_replaces_the_configured_host_and_nil_removes_it
+        def test_an_image_without_transformations_can_be_absolute_too
+          transformer = Transformer.new(host: 'www.example.com', default_options: {format: nil})
+
+          assert_equal '/a.jpg', transformer.url('/a.jpg')
+          assert_equal 'https://www.example.com/a.jpg', transformer.url('/a.jpg', absolute: true)
+        end
+
+        def test_absolute_needs_a_configured_host
+          error = assert_raises(InvalidOptionError) { Transformer.new.url('/a.jpg', width: 1, absolute: true) }
+
+          assert_match(/Set host/, error.message)
+          assert_raises(InvalidOptionError) { Transformer.new(host: 'www.example.com').url('/a.jpg', absolute: 'yes') }
+        end
+
+        def test_a_call_can_name_the_host_instead
           transformer = Transformer.new(host: 'www.example.com')
 
           assert_equal 'https://mail.example.com/cdn-cgi/image/format=auto,width=1/a.jpg',
                        transformer.url('/a.jpg', width: 1, host: 'mail.example.com')
-          assert_equal '/cdn-cgi/image/format=auto,width=1/a.jpg', transformer.url('/a.jpg', width: 1, host: nil)
-          assert_equal 'https://www.example.com/cdn-cgi/image/format=auto,width=1/a.jpg',
-                       transformer.url('/a.jpg', width: 1)
+          assert_equal 'https://mail.example.com/cdn-cgi/image/format=auto,width=1/a.jpg',
+                       Transformer.new.url('/a.jpg', width: 1, host: 'mail.example.com')
         end
 
         def test_a_host_must_be_a_hostname
