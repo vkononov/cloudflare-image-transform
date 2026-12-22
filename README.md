@@ -122,7 +122,7 @@ Configure the gem once, when your app boots. In a Rails app, use `config/initial
 Cloudflare::Image::Transform.configure do |config|
   config.host = 'www.example.com'
   config.enabled = true
-  config.default_options = {quality: 80}
+  config.default_options = {format: :auto, quality: 80}
   config.presets = {card: {width: 640, height: 360, fit: :cover}}
 end
 ```
@@ -133,9 +133,9 @@ end
 | `enabled` | `true` | Turns transformations off. The `/cdn-cgi/image` path only exists on Cloudflare, so turn the gem off in development and test to keep images loading |
 | `allowed_origins` | none | Remote hosts the gem builds URLs for. See [Trusted Origins](#trusted-origins) |
 | `presets` | none | Named sets of options that you define and pick with `preset:`. See below |
-| `default_options` | `{format: :auto}` | Options added to every call, on top of the default. Use `format: nil` to remove the automatic format |
+| `default_options` | `{format: :auto}` | Options added to every call. Setting it replaces the default, so include `format: :auto` to keep the automatic format |
 
-`default_options` always starts from `{format: :auto}`, so setting it to `{}` keeps the automatic format. Earlier versions added no format. To keep that behavior, set `config.default_options = {format: nil}`.
+`default_options` is exactly what you set. For no options at all, set `config.default_options = {}`. Earlier versions had no default format.
 
 When `enabled` is `false`, calls are still validated. `url` returns the encoded source and `srcset` returns `nil`.
 
