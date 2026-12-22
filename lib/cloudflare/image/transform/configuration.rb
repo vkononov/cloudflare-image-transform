@@ -36,7 +36,7 @@ module Cloudflare
         end
 
         def default_options=(values)
-          @default_options = DEFAULT_OPTIONS.merge(Options.normalize(values)).compact.freeze
+          @default_options = Options.normalize(values).freeze
         end
 
         def allows?(source)
