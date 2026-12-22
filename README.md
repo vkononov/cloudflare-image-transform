@@ -56,7 +56,7 @@ bundle install
 
 ```ruby
 Cloudflare::Image::Transform.url('/uploads/photo.jpg', width: 400, fit: :cover)
-# => "/cdn-cgi/image/fit=cover,width=400/uploads/photo.jpg"
+# => "/cdn-cgi/image/fit=cover,format=auto,width=400/uploads/photo.jpg"
 ```
 
 Use the result wherever you would use the image path:
@@ -71,7 +71,7 @@ Options are passed as keywords. See the [Cloudflare reference](https://developer
 |--------|---------|
 | `width`, `height` | Output size in pixels |
 | `fit` | How the image fills that size, e.g. `:cover` crops to fill it |
-| `format` | Output format. `:auto` picks the best one the browser supports |
+| `format` | Output format. `:auto`, the default, picks the best one the browser supports |
 | `gravity` | Which part to keep when cropping |
 | `quality` | Compression, from 1 to 100 or a named level |
 | `metadata` | Keep or remove EXIF and other metadata |
@@ -86,7 +86,7 @@ Options are passed as keywords. See the [Cloudflare reference](https://developer
 
 ```ruby
 Cloudflare::Image::Transform.srcset('/uploads/photo.jpg', widths: [320, 640, 960, 1280])
-# => "/cdn-cgi/image/width=320/uploads/photo.jpg 320w, /cdn-cgi/image/width=640/uploads/photo.jpg 640w, ..."
+# => "/cdn-cgi/image/format=auto,width=320/uploads/photo.jpg 320w, /cdn-cgi/image/format=auto,width=640/uploads/photo.jpg 640w, ..."
 ```
 
 Always set `sizes` too. Without it, the browser assumes the image fills the screen and picks a candidate that is larger than needed.
@@ -108,7 +108,7 @@ Configure the gem once, when your app boots. In a Rails app, use `config/initial
 Cloudflare::Image::Transform.configure do |config|
   config.host = 'www.example.com'
   config.enabled = true
-  config.default_options = {format: :auto}
+  config.default_options = {quality: 80}
   config.presets = {card: {width: 640, height: 360, fit: :cover}}
 end
 ```
@@ -119,7 +119,7 @@ end
 | `enabled` | `true` | Turns transformations off. The `/cdn-cgi/image` path only exists on Cloudflare, so turn the gem off in development and test to keep images loading |
 | `allowed_origins` | none | Remote hosts the gem builds URLs for. See [Trusted Origins](#trusted-origins) |
 | `presets` | none | Named sets of options that you define and pick with `preset:`. See below |
-| `default_options` | none | Options added to every call |
+| `default_options` | `{format: :auto}` | Options added to every call, on top of the default. Use `format: nil` to remove the automatic format |
 
 When `enabled` is `false`, calls are still validated. `url` returns the encoded source and `srcset` returns `nil`.
 
@@ -145,7 +145,7 @@ Pick one with `preset:`. The gem expands the name into the options, so Cloudflar
 
 ```ruby
 Cloudflare::Image::Transform.url('/uploads/photo.jpg', preset: :card)
-# => "/cdn-cgi/image/fit=cover,height=360,width=640/uploads/photo.jpg"
+# => "/cdn-cgi/image/fit=cover,format=auto,height=360,width=640/uploads/photo.jpg"
 ```
 
 An option in the call overrides the preset, which overrides `default_options`. Pass `nil` to remove an inherited option.

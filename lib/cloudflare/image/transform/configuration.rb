@@ -2,6 +2,8 @@ module Cloudflare
   module Image
     module Transform
       class Configuration
+        DEFAULT_OPTIONS = Options.normalize(format: :auto).freeze
+
         attr_accessor :enabled
         attr_reader :host, :presets, :default_options
 
@@ -10,7 +12,7 @@ module Cloudflare
           @origins = [].freeze
           @any_origin = false
           @presets = {}.freeze
-          @default_options = {}.freeze
+          @default_options = DEFAULT_OPTIONS
         end
 
         def host=(value)
@@ -34,7 +36,7 @@ module Cloudflare
         end
 
         def default_options=(values)
-          @default_options = Options.normalize(values).freeze
+          @default_options = DEFAULT_OPTIONS.merge(Options.normalize(values)).compact.freeze
         end
 
         def allows?(source)
