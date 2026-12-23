@@ -94,7 +94,14 @@ Cloudflare::Image::Transform.url('/uploads/photo.jpg', width: 400, absolute: tru
 
 To make every URL absolute, set `config.absolute = true`. A call can still pass `absolute: false` to get a relative URL.
 
-For a different host, name it in the call with `host: 'cdn.example.com'`. Combining `host:` with `absolute: false` raises `InvalidOptionError`. Without `host` set, `absolute: true` raises `InvalidOptionError`. When `enabled` is `false`, the source is returned as it is, so URLs stay relative.
+To use a different host for one call, such as for a feed served from another domain, pass `host:`. It does not need `config.host`:
+
+```ruby
+Cloudflare::Image::Transform.url('/uploads/photo.jpg', width: 400, host: 'cdn.example.com')
+# => "https://cdn.example.com/cdn-cgi/image/format=auto,width=400/uploads/photo.jpg"
+```
+
+These raise `InvalidOptionError`: `host:` together with `absolute: false`, and `absolute: true` when no `host` is set. When `enabled` is `false`, the source is returned as it is, so URLs stay relative.
 
 ## Responsive Images
 
