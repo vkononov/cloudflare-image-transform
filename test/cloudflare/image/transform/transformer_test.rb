@@ -92,7 +92,7 @@ module Cloudflare
           end
         end
 
-        def test_srcset_rejects_unusable_widths_and_untrusted_sources
+        def test_srcset_rejects_unusable_widths
           transformer = Transformer.new
 
           [[], nil, 320, [0], [nil], ['320,quality=1'], [Options::MAX_DIMENSION + 1]].each do |widths|

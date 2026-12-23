@@ -48,8 +48,7 @@ module Cloudflare
         end
 
         # URLs are root-relative unless the call asks otherwise, or the `absolute` setting does. `absolute: true`
-        # uses the configured host and `host:` names one. Neither makes a host trusted, they only decide how
-        # the URL is written.
+        # uses the configured host and `host:` names one.
         def take_host(options)
           host = options.delete(:host)
           absolute = options.delete(:absolute)
