@@ -18,7 +18,7 @@ Supports **Ruby 2.6 → latest**, with the full Ruby matrix tested daily in CI.
 * **Zero configuration**: `url` and `srcset` work out of the box.
 * **Validated**: Options and sources are checked, so a typo or untrusted input cannot produce a broken or unsafe URL.
 * **Responsive images**: `srcset` builds one candidate per width and keeps the proportions of cropped images.
-* **Safe by default**: Sources must be root-relative paths or HTTPS URLs. Cloudflare transforms only images from your own zone unless you allow more origins.
+* **Safe by default**: A source cannot change the meaning of the URL or nest another transformation. Cloudflare itself accepts only images from your own zone unless you allow more origins.
 * **Lightweight**: No runtime dependencies and no network requests. Cloudflare does the image work.
 
 ## Table of Contents
@@ -137,7 +137,7 @@ end
 | `image_options` | `{format: :auto}` | Options added to every call. Setting it replaces the default, so include `format: :auto` to keep the automatic format |
 | `presets` | none | Named sets of options that you define and pick with `preset:`. See below |
 
-`image_options` is exactly what you set. For no options at all, set `config.image_options = {}`. Earlier versions had no default format.
+`image_options` is exactly what you set. For no options at all, set `config.image_options = {}`.
 
 When `enabled` is `false`, calls are still validated. `url` returns the encoded source and `srcset` returns `nil`.
 
@@ -188,7 +188,11 @@ Write `sizes` in `px`, `vw` and `calc`. A `rem` in `sizes` does not follow a fon
 
 ## Remote Sources
 
-A source is a root-relative path (`/uploads/photo.jpg`) or an HTTPS URL (`https://img.example.net/photo.jpg`). Credentials, ports, fragments, `..` segments, and paths starting with `//` are rejected.
+A source is a root-relative path (`/uploads/photo.jpg`) or an HTTPS URL (`https://img.example.net/photo.jpg`). The gem raises `InvalidSourceError` for:
+
+* Credentials, ports and fragments in a URL.
+* Dot segments (`.` and `..`, also when encoded), a path that starts with `//`, backslashes, control characters, and double-encoded characters such as `%252e`.
+* A path under `/cdn-cgi/`, so a source cannot nest another transformation.
 
 The gem does not decide which remote hosts can be transformed. Cloudflare does, through [Sources](https://developers.cloudflare.com/images/optimization/transformations/sources/) in the dashboard. By default it accepts images from any hostname in your zone, including subdomains, and refuses everything else. Add an origin there to transform images from another host.
 
@@ -202,7 +206,7 @@ All errors inherit from `Cloudflare::Image::Transform::Error`.
 | Error | Raised when |
 |-------|-------------|
 | `InvalidOptionError` | An option or value is not supported, a preset does not exist, or `srcset` widths are not usable |
-| `InvalidSourceError` | A source is not a root-relative path or an HTTPS URL |
+| `InvalidSourceError` | A source is not a root-relative path or an HTTPS URL, or is not safe to use in a transformation URL |
 | `ConfigurationError` | A setting does not exist or has an invalid value |
 
 ## Development
