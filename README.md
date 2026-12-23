@@ -16,8 +16,9 @@ Supports **Ruby 2.6 → latest**, with the full Ruby matrix tested daily in CI.
 ## Features
 
 * **Zero configuration**: `url` and `srcset` work out of the box.
-* **Validated**: A misspelled option or an out-of-range value raises an error right away, not a broken image in production.
+* **Best format by default**: Browsers get AVIF or WebP when they support it.
 * **Responsive images**: `srcset` builds one candidate per width and keeps the proportions of cropped images.
+* **Presets**: Name a set of options once and reuse it everywhere.
 * **Lightweight**: No runtime dependencies and no network requests. Cloudflare does the image work.
 
 ## Table of Contents
