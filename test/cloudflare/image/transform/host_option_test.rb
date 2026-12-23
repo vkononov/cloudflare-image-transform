@@ -44,7 +44,7 @@ module Cloudflare
         end
 
         def test_an_image_without_transformations_can_be_absolute_too
-          transformer = Transformer.new(host: 'www.example.com', default_options: {format: nil})
+          transformer = Transformer.new(host: 'www.example.com', image_options: {format: nil})
 
           assert_equal '/a.jpg', transformer.url('/a.jpg')
           assert_equal 'https://www.example.com/a.jpg', transformer.url('/a.jpg', absolute: true)
@@ -87,14 +87,8 @@ module Cloudflare
           end
         end
 
-        def test_a_call_host_does_not_make_that_host_trusted
-          assert_raises(OriginNotAllowedError) do
-            Transformer.new.url('https://img.example.net/a.jpg', width: 1, host: 'img.example.net')
-          end
-        end
-
         def test_a_source_on_the_call_host_cannot_reach_the_reserved_path
-          transformer = Transformer.new(allowed_origins: ['*'])
+          transformer = Transformer.new
 
           assert_raises(InvalidSourceError) do
             transformer.url('https://mail.example.com/cdn-cgi/trace', host: 'mail.example.com')
