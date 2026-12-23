@@ -122,8 +122,8 @@ Configure the gem once, when your app boots. In a Rails app, use `config/initial
 
 ```ruby
 Cloudflare::Image::Transform.configure do |config|
-  config.host = 'www.example.com'
   config.enabled = true
+  config.host = 'www.example.com'
   config.default_options = {format: :auto, quality: 80}
   config.presets = {card: {width: 640, height: 360, fit: :cover}}
 end
@@ -131,12 +131,12 @@ end
 
 | Setting | Default | Purpose |
 |---------|---------|---------|
+| `enabled` | `true` | Turns transformations off. The `/cdn-cgi/image` path only exists on Cloudflare, so turn the gem off in development and test to keep images loading |
 | `host` | none | Your site's host, used for absolute URLs. See [Absolute URLs](#absolute-urls) |
 | `absolute` | `false` | Makes every URL absolute, on `host`. See [Absolute URLs](#absolute-urls) |
-| `enabled` | `true` | Turns transformations off. The `/cdn-cgi/image` path only exists on Cloudflare, so turn the gem off in development and test to keep images loading |
 | `allowed_origins` | none | Remote hosts whose images can be transformed. With none listed, every remote host is refused. See [Trusted Origins](#trusted-origins) |
-| `presets` | none | Named sets of options that you define and pick with `preset:`. See below |
 | `default_options` | `{format: :auto}` | Options added to every call. Setting it replaces the default, so include `format: :auto` to keep the automatic format |
+| `presets` | none | Named sets of options that you define and pick with `preset:`. See below |
 
 `default_options` is exactly what you set. For no options at all, set `config.default_options = {}`. Earlier versions had no default format.
 
