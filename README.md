@@ -6,7 +6,7 @@
 [![Lint](https://img.shields.io/github/actions/workflow/status/vkononov/cloudflare-image-transform/lint.yml?branch=main&label=Lint&logo=github)](https://github.com/vkononov/cloudflare-image-transform/actions/workflows/lint.yml)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/license/MIT)
 
-Build [Cloudflare Image Transformations](https://developers.cloudflare.com/images/optimization/transformations/url/) URLs in Ruby. Resize, crop, and convert images at Cloudflare's edge, with responsive `srcset` support and the best format by default.
+Build [Cloudflare Image Transformations](https://developers.cloudflare.com/images/optimization/transformations/url/) URLs. Resize, crop, and convert images at Cloudflare's edge, with responsive `srcset` support and the best format by default.
 
 Supports **Ruby 2.6 → latest**, with the full Ruby matrix tested daily in CI.
 

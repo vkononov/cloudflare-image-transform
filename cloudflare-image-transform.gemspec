@@ -6,8 +6,8 @@ Gem::Specification.new do |spec|
   spec.authors = ['Vadim Kononov']
   spec.email = ['vadim@konoson.com']
 
-  spec.summary = 'Build Cloudflare Image Transformations URLs and responsive srcsets in Ruby'
-  spec.description = 'Resize, crop and convert images at the Cloudflare edge from plain Ruby. ' \
+  spec.summary = 'Build Cloudflare Image Transformations URLs and responsive srcsets'
+  spec.description = 'Resize, crop and convert images at the Cloudflare edge. ' \
                      'Builds Image Transformations URLs and responsive srcsets, serves the best format by default, ' \
                      'and supports presets and absolute URLs. No framework required.'
   spec.homepage = 'https://github.com/vkononov/cloudflare-image-transform'
