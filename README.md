@@ -203,9 +203,6 @@ A source is a root-relative path (`/uploads/photo.jpg`) or an HTTPS URL (`https:
 
 The gem does not decide which remote hosts can be transformed. Cloudflare does, through [Sources](https://developers.cloudflare.com/images/optimization/transformations/sources/) in the dashboard. By default it accepts images from any hostname in your zone, including subdomains, and refuses everything else. Add an origin there to transform images from another host.
 
-> [!WARNING]
-> Cloudflare [checks only the initial URL](https://developers.cloudflare.com/images/optimization/transformations/sources/#follow-redirects) against that list and then follows redirects, even to hosts that are not allowed. Avoid passing user-supplied URLs to `url` and `srcset`.
-
 ## Errors
 
 All errors inherit from `Cloudflare::Image::Transform::Error`.
