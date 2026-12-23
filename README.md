@@ -16,9 +16,8 @@ Supports **Ruby 2.6 → latest**, with the full Ruby matrix tested daily in CI.
 ## Features
 
 * **Zero configuration**: `url` and `srcset` work out of the box.
-* **Validated**: Options and sources are checked, so a typo or untrusted input cannot produce a broken or unsafe URL.
+* **Validated**: A misspelled option or an out-of-range value raises an error right away, not a broken image in production.
 * **Responsive images**: `srcset` builds one candidate per width and keeps the proportions of cropped images.
-* **Safe by default**: A source cannot change the meaning of the URL or nest another transformation. Cloudflare itself accepts only images from your own zone unless you allow more origins.
 * **Lightweight**: No runtime dependencies and no network requests. Cloudflare does the image work.
 
 ## Table of Contents
