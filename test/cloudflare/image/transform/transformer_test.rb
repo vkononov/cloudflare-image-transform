@@ -143,21 +143,20 @@ module Cloudflare
           end
         end
 
-        def test_without_an_origin_list_only_the_own_host_is_trusted
+        def test_every_remote_host_is_refused_until_it_is_listed
           transformer = Transformer.new(host: 'www.example.com')
 
-          assert_equal '/cdn-cgi/image/format=auto,width=320/https://www.example.com/a.jpg',
-                       transformer.url('https://www.example.com/a.jpg', width: 320)
+          assert_equal '/cdn-cgi/image/format=auto,width=320/a.jpg', transformer.url('/a.jpg', width: 320)
+          assert_raises(OriginNotAllowedError) { transformer.url('https://www.example.com/a.jpg', width: 320) }
           assert_raises(OriginNotAllowedError) { transformer.url('https://img.example.net/a.jpg', width: 320) }
-          assert_raises(OriginNotAllowedError) { Transformer.new.url('https://www.example.com/a.jpg', width: 320) }
         end
 
-        def test_an_origin_list_replaces_the_default_trust_in_the_own_host
+        def test_only_the_listed_hosts_are_trusted
           listed = Transformer.new(host: 'www.example.com', allowed_origins: ['img.example.net'])
 
+          assert_equal '/cdn-cgi/image/format=auto,width=320/https://img.example.net/a.jpg',
+                       listed.url('https://img.example.net/a.jpg', width: 320)
           assert_raises(OriginNotAllowedError) { listed.url('https://www.example.com/a.jpg', width: 320) }
-          assert_equal '/cdn-cgi/image/format=auto,width=320/a.jpg',
-                       listed.url('/a.jpg', width: 320)
 
           both = Transformer.new(host: 'www.example.com', allowed_origins: ['www.example.com', 'img.example.net'])
 

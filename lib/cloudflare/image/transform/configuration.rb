@@ -49,7 +49,6 @@ module Cloudflare
         def allows?(source)
           return true unless source.host
           return true if @any_origin
-          return source.host == host if @origins.empty?
 
           @origins.any? { |origin| origin.allows?(source) }
         end

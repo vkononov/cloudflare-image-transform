@@ -131,10 +131,10 @@ end
 
 | Setting | Default | Purpose |
 |---------|---------|---------|
-| `host` | none | Your site's host. Used for absolute URLs, and the only remote host trusted by default. See [Absolute URLs](#absolute-urls) |
+| `host` | none | Your site's host, used for absolute URLs. See [Absolute URLs](#absolute-urls) |
 | `absolute` | `false` | Makes every URL absolute, on `host`. See [Absolute URLs](#absolute-urls) |
 | `enabled` | `true` | Turns transformations off. The `/cdn-cgi/image` path only exists on Cloudflare, so turn the gem off in development and test to keep images loading |
-| `allowed_origins` | none | Remote hosts the gem builds URLs for. See [Trusted Origins](#trusted-origins) |
+| `allowed_origins` | none | Remote hosts whose images can be transformed. With none listed, every remote host is refused. See [Trusted Origins](#trusted-origins) |
 | `presets` | none | Named sets of options that you define and pick with `preset:`. See below |
 | `default_options` | `{format: :auto}` | Options added to every call. Setting it replaces the default, so include `format: :auto` to keep the automatic format |
 
@@ -191,10 +191,9 @@ Write `sizes` in `px`, `vw` and `calc`. A `rem` in `sizes` does not follow a fon
 
 A source is a root-relative path (`/uploads/photo.jpg`) or an HTTPS URL (`https://img.example.net/photo.jpg`). Credentials, ports, fragments, `..` segments, and paths starting with `//` are rejected.
 
-Root-relative paths are always allowed. By default, a remote URL is accepted only when its host is the configured `host`, and with no `host` set every remote URL is refused. This stops a user-supplied URL from turning your Cloudflare zone into a free image proxy. Setting `allowed_origins` replaces that default. List every remote host you want to trust, including your own `host` if URLs on it should still work.
+Root-relative paths are always allowed. A remote URL is accepted only when its host is in `allowed_origins`, and with none listed every remote URL is refused, even one on your own `host`. This stops a user-supplied URL from turning your Cloudflare zone into a free image proxy.
 
 ```ruby
-config.host = 'www.example.com'
 config.allowed_origins = ['www.example.com', 'img.example.net/uploads', '*.example.org']
 ```
 
