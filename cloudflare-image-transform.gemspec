@@ -6,10 +6,10 @@ Gem::Specification.new do |spec|
   spec.authors = ['Vadim Kononov']
   spec.email = ['vadim@konoson.com']
 
-  spec.summary = 'Build and validate Cloudflare Image Transformations URLs and srcsets in Ruby'
-  spec.description = 'Builds Cloudflare Image Transformations URLs and responsive srcset values in plain Ruby. ' \
-                     'Validates options, supports presets, and restricts sources to trusted origins. ' \
-                     'No framework required.'
+  spec.summary = 'Build Cloudflare Image Transformations URLs and responsive srcsets'
+  spec.description = 'Resize, crop and convert images at the Cloudflare edge. ' \
+                     'Builds Image Transformations URLs and responsive srcsets, serves the best format by default, ' \
+                     'and supports presets and absolute URLs. No framework required.'
   spec.homepage = 'https://github.com/vkononov/cloudflare-image-transform'
   spec.license = 'MIT'
   spec.required_ruby_version = '>= 2.6.0'

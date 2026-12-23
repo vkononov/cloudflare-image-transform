@@ -6,7 +6,7 @@
 [![Lint](https://img.shields.io/github/actions/workflow/status/vkononov/cloudflare-image-transform/lint.yml?branch=main&label=Lint&logo=github)](https://github.com/vkononov/cloudflare-image-transform/actions/workflows/lint.yml)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/license/MIT)
 
-Build [Cloudflare Image Transformations](https://developers.cloudflare.com/images/optimization/transformations/url/) URLs in Ruby. Resize, crop, and convert images at Cloudflare's edge, with validated options and responsive `srcset` support.
+Build [Cloudflare Image Transformations](https://developers.cloudflare.com/images/optimization/transformations/url/) URLs. Resize, crop, and convert images at Cloudflare's edge, with responsive `srcset` support and the best format by default.
 
 Supports **Ruby 2.6 → latest**, with the full Ruby matrix tested daily in CI.
 
@@ -16,9 +16,9 @@ Supports **Ruby 2.6 → latest**, with the full Ruby matrix tested daily in CI.
 ## Features
 
 * **Zero configuration**: `url` and `srcset` work out of the box.
-* **Validated**: Options and sources are checked, so a typo or untrusted input cannot produce a broken or unsafe URL.
+* **Best format by default**: Browsers get AVIF or WebP when they support it.
 * **Responsive images**: `srcset` builds one candidate per width and keeps the proportions of cropped images.
-* **Safe by default**: Remote images are refused unless their host is trusted.
+* **Presets**: Name a set of options once and reuse it everywhere.
 * **Lightweight**: No runtime dependencies and no network requests. Cloudflare does the image work.
 
 ## Table of Contents
@@ -30,7 +30,7 @@ Supports **Ruby 2.6 → latest**, with the full Ruby matrix tested daily in CI.
 - [Responsive Images](#responsive-images)
 - [Configuration](#configuration)
   - [Presets](#presets)
-- [Trusted Origins](#trusted-origins)
+- [Remote Sources](#remote-sources)
 - [Errors](#errors)
 - [Development](#development)
   - [Setup](#setup)
@@ -94,7 +94,14 @@ Cloudflare::Image::Transform.url('/uploads/photo.jpg', width: 400, absolute: tru
 
 To make every URL absolute, set `config.absolute = true`. A call can still pass `absolute: false` to get a relative URL.
 
-For a different host, name it in the call with `host: 'cdn.example.com'`. Combining `host:` with `absolute: false` raises `InvalidOptionError`. Without `host` set, `absolute: true` raises `InvalidOptionError`. Neither option makes a host trusted for remote images, they only change how the URL is written. When `enabled` is `false`, the source is returned as it is, so URLs stay relative.
+To use a different host for one call, such as for a feed served from another domain, pass `host:`. It does not need `config.host`:
+
+```ruby
+Cloudflare::Image::Transform.url('/uploads/photo.jpg', width: 400, host: 'cdn.example.com')
+# => "https://cdn.example.com/cdn-cgi/image/format=auto,width=400/uploads/photo.jpg"
+```
+
+These raise `InvalidOptionError`: `host:` together with `absolute: false`, and `absolute: true` when no `host` is set. When `enabled` is `false`, the source is returned as it is, so URLs stay relative.
 
 ## Responsive Images
 
@@ -122,23 +129,22 @@ Configure the gem once, when your app boots. In a Rails app, use `config/initial
 
 ```ruby
 Cloudflare::Image::Transform.configure do |config|
-  config.host = 'www.example.com'
   config.enabled = true
-  config.default_options = {format: :auto, quality: 80}
+  config.host = 'www.example.com'
+  config.image_options = {format: :auto, quality: 80}
   config.presets = {card: {width: 640, height: 360, fit: :cover}}
 end
 ```
 
 | Setting | Default | Purpose |
 |---------|---------|---------|
-| `host` | none | Your site's host. Used for absolute URLs, and the only remote host trusted by default. See [Absolute URLs](#absolute-urls) |
-| `absolute` | `false` | Makes every URL absolute, on `host`. See [Absolute URLs](#absolute-urls) |
 | `enabled` | `true` | Turns transformations off. The `/cdn-cgi/image` path only exists on Cloudflare, so turn the gem off in development and test to keep images loading |
-| `allowed_origins` | none | Remote hosts the gem builds URLs for. See [Trusted Origins](#trusted-origins) |
+| `host` | none | Your site's host, used for absolute URLs. See [Absolute URLs](#absolute-urls) |
+| `absolute` | `false` | Makes every URL absolute, on `host`. See [Absolute URLs](#absolute-urls) |
+| `image_options` | `{format: :auto}` | Options added to every call. Setting it replaces the default, so include `format: :auto` to keep the automatic format |
 | `presets` | none | Named sets of options that you define and pick with `preset:`. See below |
-| `default_options` | `{format: :auto}` | Options added to every call. Setting it replaces the default, so include `format: :auto` to keep the automatic format |
 
-`default_options` is exactly what you set. For no options at all, set `config.default_options = {}`. Earlier versions had no default format.
+`image_options` is exactly what you set. For no options at all, set `config.image_options = {}`.
 
 When `enabled` is `false`, calls are still validated. `url` returns the encoded source and `srcset` returns `nil`.
 
@@ -167,7 +173,7 @@ Cloudflare::Image::Transform.url('/uploads/photo.jpg', preset: :card)
 # => "/cdn-cgi/image/fit=cover,format=auto,height=360,width=640/uploads/photo.jpg"
 ```
 
-An option in the call overrides the preset, which overrides `default_options`. Pass `nil` to remove an inherited option.
+An option in the call overrides the preset, which overrides `image_options`. Pass `nil` to remove an inherited option.
 
 A preset can also hold the `widths` and `sizes` of a responsive image, so each slot is described in one place:
 
@@ -187,29 +193,18 @@ Cloudflare::Image::Transform.preset(:article)[:sizes]
 
 Write `sizes` in `px`, `vw` and `calc`. A `rem` in `sizes` does not follow a font size that your CSS sets on `html`, so it can disagree with your layout.
 
-## Trusted Origins
+## Remote Sources
 
-A source is a root-relative path (`/uploads/photo.jpg`) or an HTTPS URL (`https://img.example.net/photo.jpg`). Credentials, ports, fragments, `..` segments, and paths starting with `//` are rejected.
+A source is a root-relative path (`/uploads/photo.jpg`) or an HTTPS URL (`https://img.example.net/photo.jpg`). The gem raises `InvalidSourceError` for:
 
-Root-relative paths are always allowed. By default, a remote URL is accepted only when its host is the configured `host`, and with no `host` set every remote URL is refused. This stops a user-supplied URL from turning your Cloudflare zone into a free image proxy. Setting `allowed_origins` replaces that default. List every remote host you want to trust, including your own `host` if URLs on it should still work.
+* Credentials, ports and fragments in a URL.
+* Dot segments (`.` and `..`, also when encoded), a path that starts with `//`, backslashes, control characters, and double-encoded characters such as `%252e`.
+* A path under `/cdn-cgi/`, so a source cannot nest another transformation.
 
-```ruby
-config.host = 'www.example.com'
-config.allowed_origins = ['www.example.com', 'img.example.net/uploads', '*.example.org']
-```
-
-| Entry | Allows |
-|-------|--------|
-| `img.example.net` | Only that host |
-| `img.example.net/uploads` | That host, only inside `/uploads` (not `/uploads-private`) |
-| `*.example.org` | `example.org` and all its subdomains |
-| `*` | Every HTTPS host. It must be the only entry |
+The gem does not decide which remote hosts can be transformed. Cloudflare does, through [Sources](https://developers.cloudflare.com/images/optimization/transformations/sources/) in the dashboard. By default it accepts images from any hostname in your zone, including subdomains, and refuses everything else. Add an origin there to transform images from another host.
 
 > [!WARNING]
-> Only use `['*']` if you never pass user-supplied URLs. Otherwise anyone can make your zone transform and serve any image on the internet, and you pay for it.
-
-> [!NOTE]
-> The gem only checks the URLs it builds. Also restrict [Sources](https://developers.cloudflare.com/images/optimization/transformations/sources/) in Cloudflare, since anyone can type a transformation URL by hand. Cloudflare [checks only the initial URL](https://developers.cloudflare.com/images/optimization/transformations/sources/#follow-redirects) against that list and then follows redirects, even to hosts that are not allowed, so only allow hosts whose redirects you trust.
+> Cloudflare [checks only the initial URL](https://developers.cloudflare.com/images/optimization/transformations/sources/#follow-redirects) against that list and then follows redirects, even to hosts that are not allowed. Avoid passing user-supplied URLs to `url` and `srcset`.
 
 ## Errors
 
@@ -218,8 +213,7 @@ All errors inherit from `Cloudflare::Image::Transform::Error`.
 | Error | Raised when |
 |-------|-------------|
 | `InvalidOptionError` | An option or value is not supported, a preset does not exist, or `srcset` widths are not usable |
-| `InvalidSourceError` | A source is not a root-relative path or an HTTPS URL |
-| `OriginNotAllowedError` | A remote source is not trusted (a kind of `InvalidSourceError`) |
+| `InvalidSourceError` | A source is not a root-relative path or an HTTPS URL, or is not safe to use in a transformation URL |
 | `ConfigurationError` | A setting does not exist or has an invalid value |
 
 ## Development

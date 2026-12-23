@@ -48,8 +48,7 @@ module Cloudflare
         end
 
         # URLs are root-relative unless the call asks otherwise, or the `absolute` setting does. `absolute: true`
-        # uses the configured host and `host:` names one. Neither makes a host trusted, they only decide how
-        # the URL is written.
+        # uses the configured host and `host:` names one.
         def take_host(options)
           host = options.delete(:host)
           absolute = options.delete(:absolute)
@@ -76,7 +75,7 @@ module Cloudflare
         end
 
         def merge_options(preset, options)
-          @configuration.default_options.merge(preset_options(preset), Options.normalize(options)).compact
+          @configuration.image_options.merge(preset_options(preset), Options.normalize(options)).compact
         end
 
         def candidates(options, widths)
@@ -107,10 +106,6 @@ module Cloudflare
           parsed = Source.new(source)
           if parsed.reserved?(host) || parsed.reserved?(@configuration.host)
             raise InvalidSourceError, 'Use a source path outside /cdn-cgi/'
-          end
-
-          unless @configuration.allows?(parsed)
-            raise OriginNotAllowedError, "Add #{parsed.host} to allowed_origins or use a root-relative source"
           end
 
           parsed.url
