@@ -9,10 +9,13 @@ module Cloudflare
         MAX_DIMENSION = 12_000
         QUALITY = (%w[high medium-high medium-low low] + [1..100]).freeze
         PERCENT = /\A(?:100|[1-9]?\d)p\z/.freeze
-        URL = %r{\A(?!.*\.\.)(?!.*(?i:%2[ef]))(?:https?://(?!/)|/(?!/))[\w\-.~/:%+=]+\z}.freeze
+        URL = %r{
+          \A(?!.*\.\.)(?!.*%(?!\h\h))(?!.*(?i:%(?:2[ef]|2[89c]|3d|25|[01]\h|7f)))
+          (?:https?://(?!/)|/(?!/))[\w\-.~/:%+=]+\z
+        }x.freeze
         PATTERNS = {PERCENT => 'a percentage such as 50p', URL => 'an http(s) URL or a path'}.freeze
         COLOR = Regexp.union(
-          /[a-z]+/i,
+          /[a-z]{3,20}/i,
           /\#(?:\h{3,4}|\h{6}|\h{8})/,
           /rgba?\(\s*\d{1,3}\s*(?:,\s*\d{1,3}\s*){2}(?:,\s*(?:0|1|0?\.\d+|1\.0)\s*)?\)/i
         ).then { |pattern| /\A#{pattern}\z/ }.freeze
@@ -22,8 +25,8 @@ module Cloudflare
         def setting(name, allowed, value)
           return color(name, value) if allowed == :color
 
-          word = value.to_s.tr('_', '-')
-          return word.freeze if word?(allowed, word)
+          word = word(allowed, value.to_s)
+          return word.freeze if word
 
           number = parse_number(value)
           return number if number && allowed.grep(Range).any? { |range| fits?(range, number) }
@@ -31,8 +34,12 @@ module Cloudflare
           raise InvalidOptionError, "#{name} must be #{requirement(allowed)}"
         end
 
-        def word?(allowed, word)
-          allowed.include?(word) || allowed.grep(Regexp).any? { |pattern| pattern.match?(word) }
+        # Listed words may be written with underscores. Pattern matches keep the text as given.
+        def word(allowed, text)
+          hyphenated = text.tr('_', '-')
+          return hyphenated if allowed.include?(hyphenated)
+
+          text if allowed.grep(Regexp).any? { |pattern| pattern.match?(text) }
         end
 
         def fits?(range, number)

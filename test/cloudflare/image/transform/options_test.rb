@@ -60,8 +60,15 @@ module Cloudflare
           assert_equal expected, Options.normalize(gravity: '0.5x0.3')
         end
 
-        def test_overlay_urls_cannot_hide_slashes_or_dots_behind_percent_encoding
-          ['/a/%2E%2e/b.png', '/a%2Fb.png'].each do |url|
+        def test_overlay_urls_keep_underscores
+          options = Options.normalize(draw: [{url: 'https://example.com/my_logo.png'}])
+
+          assert_equal 'draw=((url=https://example.com/my_logo.png))', Options.serialize(options)
+        end
+
+        def test_overlay_urls_cannot_hide_separators_or_dots_behind_percent_encoding
+          ['/a/%2E%2e/b.png', '/a%2Fb.png', '/a%2Cwidth.png', '/a%29.png', '/a%3D.png', '/a%00.png', '/a%zz.png',
+           '/a%252e/b.png'].each do |url|
             assert_raises(InvalidOptionError, "expected #{url} to be rejected") do
               Options.normalize(draw: [{url: url}])
             end
@@ -98,7 +105,7 @@ module Cloudflare
           assert_equal({background: '%23ff00aa'}, Options.normalize(background: '#ff00aa'))
           assert_equal({background: 'rgba%28255%2C0%2C0%2C0.5%29'},
                        Options.normalize(background: 'rgba(255, 0, 0, 0.5)'))
-          ['red,width=1', 'red/../x', '#ggg'].each do |value|
+          ['red,width=1', 'red/../x', '#ggg', 'a' * 5000].each do |value|
             assert_raises(InvalidOptionError) { Options.normalize(background: value) }
           end
         end
