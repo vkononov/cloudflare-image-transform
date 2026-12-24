@@ -61,7 +61,7 @@ module Cloudflare
 
           settings = value.to_h { |key, setting| [key.to_s.to_sym, setting] }
           mode = (settings[:mode] || default).to_s.tr('_', '-')
-          [mode, {mode: mode}.merge(settings.except(:mode))]
+          [mode, {mode: mode}.merge(settings.reject { |key, _| key == :mode })]
         end
 
         # Overlays are drawn in order, so the last one is on top. Cloudflare draws only over remote images.
