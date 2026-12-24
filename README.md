@@ -146,7 +146,7 @@ end
 
 `image_options` is exactly what you set. For no options at all, set `config.image_options = {}`.
 
-When `enabled` is `false`, calls are still validated. `url` returns the encoded source and `srcset` returns `nil`. `enabled` and `absolute` accept only `true` or `false`, and `presets`, each preset and `image_options` must be Hashes; any other value raises `ConfigurationError`.
+When `enabled` is `false`, calls are still validated. `url` returns the encoded source and `srcset` returns `nil`, so do not call string methods such as `split` on the result of `srcset` without a guard. `enabled` and `absolute` accept only `true` or `false`, and `presets`, each preset and `image_options` must be Hashes; any other value raises `ConfigurationError`.
 
 For different settings in one place, use a separate transformer. Pass settings or a `Configuration` object, not both:
 
@@ -200,6 +200,7 @@ A source is a root-relative path (`/uploads/photo.jpg`) or an HTTPS URL (`https:
 * Credentials, ports and fragments in a URL.
 * Dot segments (`.` and `..`, also when encoded), a path that starts with `//`, backslashes, control characters, and double-encoded characters such as `%252e`.
 * A path under `/cdn-cgi/`, so a source cannot nest another transformation.
+* A `nil` or blank source. A record without an image raises instead of returning `nil`, so check for the image before calling `url` or `srcset`, or the page returns a 500.
 
 The gem does not decide which remote hosts can be transformed. Cloudflare does, through [Sources](https://developers.cloudflare.com/images/optimization/transformations/sources/) in the dashboard. By default it accepts images from any hostname in your zone, including subdomains, and refuses everything else. Add an origin there to transform images from another host.
 
