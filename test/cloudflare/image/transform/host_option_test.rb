@@ -43,6 +43,24 @@ module Cloudflare
           assert_raises(ConfigurationError) { Transformer.new(absolute: 'yes') }
         end
 
+        def test_settings_reject_values_that_would_silently_misconfigure
+          assert_raises(ConfigurationError) { Transformer.new(enabled: 'false') }
+          assert_raises(ConfigurationError) { Transformer.new(enabled: nil) }
+          assert_raises(ConfigurationError) { Transformer.new(presets: nil) }
+          assert_raises(ConfigurationError) { Transformer.new(image_options: nil) }
+        end
+
+        def test_presets_and_image_options_must_be_hashes
+          struct = Struct.new(:width).new(100)
+          [[], 'width=100', [[:width, 100]], struct].each do |value|
+            assert_raises(ConfigurationError) { Transformer.new(presets: value) }
+            assert_raises(ConfigurationError) { Transformer.new(image_options: value) }
+          end
+          [nil, 'width=100', [[:width, 100]], struct].each do |preset|
+            assert_raises(ConfigurationError) { Transformer.new(presets: {hero: preset}) }
+          end
+        end
+
         def test_an_image_without_transformations_can_be_absolute_too
           transformer = Transformer.new(host: 'www.example.com', image_options: {format: nil})
 
