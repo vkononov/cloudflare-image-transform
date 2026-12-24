@@ -71,7 +71,7 @@ Options are passed as keywords. See the [Cloudflare reference](https://developer
 | Option | Purpose |
 |--------|---------|
 | `width`, `height` | Output size in pixels. `width: :auto` lets Cloudflare pick a width for the browser |
-| `dpr` | Screen density multiplier, up to 2 |
+| `dpr` | Screen density multiplier, up to 2. It scales the output size, so `srcset` rejects it |
 | `fit` | How the image fills that size, e.g. `:cover` crops to fill it |
 | `format` | Output format. `:auto`, the default, picks the best one the browser supports |
 | `gravity` | Which part to keep when cropping: `:auto`, `:face`, a side, or coordinates such as `{x: 0.5, y: 0.3}` (each from 0 to 1) |
@@ -85,7 +85,7 @@ Options are passed as keywords. See the [Cloudflare reference](https://developer
 | `border` | Adds a border: `{color: '#fff', width: 10}`, or `top`, `right`, `bottom` and `left` for single sides. Sizes are pixels or a percentage such as `'10p'` |
 | `trim` | Removes pixels around the image: `:color` trims by border color, or give sides such as `{top: '10p', left: 20}`, or a kept area with `left`, `top`, `width` and `height` |
 | `draw` | Overlays images, in order, such as `[{url: '/logo.png', bottom: 5, right: 5, width: '50p'}]`. Cloudflare draws only over remote images, and text overlays are not supported. The overlay URL can point to any host, so it must come from your own code and never from user input |
-| `background` | Fill color for padding and transparency: a name, a hex code such as `'#ff0000'`, or `rgb()`/`rgba()` |
+| `background` | Fill color for padding and transparency: a CSS color name, a hex code such as `'#ff0000'`, or `rgb()`/`rgba()`. Names are not checked against the CSS list, so Cloudflare rejects an unknown one |
 | `compression` | `:fast` favors speed over file size |
 | `segment` | `:foreground` removes the background |
 | `anim` | Keep or drop the frames of an animated image |

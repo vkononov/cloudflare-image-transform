@@ -55,11 +55,21 @@ module Cloudflare
 
         def trim(value)
           mode, value = with_mode(:trim, value, 'area')
-          if mode == 'area' && value.compact.size == 1
-            raise InvalidOptionError, 'trim needs a side, or left, top, width and height, to remove pixels'
-          end
+          check_trim_area(value.compact.keys) if mode == 'area'
 
           write(:trim, *TRIM.fetch(mode) { raise InvalidOptionError, 'trim mode must be one of color, area' }, value)
+        end
+
+        def check_trim_area(keys)
+          rectangle = %i[left top width height]
+          sides = %i[top right bottom left]
+          return if keys.intersect?(%i[width height]) ? trim_rectangle?(keys, rectangle) : keys.intersect?(sides)
+
+          raise InvalidOptionError, 'trim needs at least one side, or all of left, top, width and height'
+        end
+
+        def trim_rectangle?(keys, rectangle)
+          (rectangle - keys).empty? && !keys.intersect?(%i[right bottom])
         end
 
         def with_mode(name, value, default)

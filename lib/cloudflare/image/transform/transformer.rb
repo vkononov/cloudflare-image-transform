@@ -31,7 +31,12 @@ module Cloudflare
         def srcset(source, widths: nil, preset: nil, **options)
           host = take_host(options)
           widths ||= fetch_preset(preset)[:widths] if preset
-          candidates = candidates(merge_options(preset, options), widths)
+          merged = merge_options(preset, options)
+          if merged.key?(:dpr)
+            raise InvalidOptionError, 'srcset cannot be used with dpr. The width descriptor would not match the output'
+          end
+
+          candidates = candidates(merged, widths)
           original = resolve(source, host)
           return unless @configuration.enabled
 

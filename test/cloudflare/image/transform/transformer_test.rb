@@ -92,6 +92,12 @@ module Cloudflare
           end
         end
 
+        def test_srcset_rejects_dpr_because_it_changes_the_output_width
+          transformer = Transformer.new
+
+          assert_raises(InvalidOptionError) { transformer.srcset('/a.jpg', dpr: 2, widths: [320]) }
+        end
+
         def test_srcset_rejects_unusable_widths
           transformer = Transformer.new
 
