@@ -62,21 +62,29 @@ module Cloudflare
 
         def test_overlay_urls_cannot_hide_slashes_or_dots_behind_percent_encoding
           ['/a/%2E%2e/b.png', '/a%2Fb.png'].each do |url|
-            assert_raises(InvalidOptionError, "expected #{url} to be rejected") { Options.normalize(draw: [{url: url}]) }
+            assert_raises(InvalidOptionError, "expected #{url} to be rejected") do
+              Options.normalize(draw: [{url: url}])
+            end
+          end
+        end
+
+        def test_invalid_overlays_are_rejected
+          [
+            {draw: []}, {draw: [{width: 5}]}, {draw: [{url: '/a.png', left: 1, right: 2}]},
+            {draw: [{url: 'https://x.test/a.png,width=1'}]}, {draw: [{url: '/../a.png'}]},
+            {draw: [{url: '//evil.example/a.png'}]}, {draw: [{url: 'https://trusted.example@evil.example/a.png'}]},
+            {draw: [{url: 'https:///a.png'}]}
+          ].each do |value|
+            assert_raises(InvalidOptionError, "expected #{value.inspect} to be rejected") { Options.normalize(value) }
           end
         end
 
         def test_invalid_groups_are_rejected
           [
             {gravity: {x: 2, y: 0}}, {gravity: {x: 0.5}}, {gravity: 'nonsense1'}, {border: 'red'},
-            {quality: {slow_connection: 5}},
-            {sharpen: {mode: :box, sigma: 1}}, {sharpen: {mode: :gaussian, amount: 1}}, {trim: {mode: :color, top: 1}},
-            {draw: []}, {draw: [{width: 5}]}, {draw: [{url: '/a.png', left: 1, right: 2}]},
-            {draw: [{url: 'https://x.test/a.png,width=1'}]}, {draw: [{url: '/../a.png'}]},
-            {border: {}}, {trim: {}},
-            {trim: {mode: :area}}, {trim: {mode: :area, top: nil}},
-            {draw: [{url: '//evil.example/a.png'}]}, {draw: [{url: 'https://trusted.example@evil.example/a.png'}]},
-            {draw: [{url: 'https:///a.png'}]}
+            {quality: {slow_connection: 5}}, {sharpen: {mode: :box, sigma: 1}},
+            {sharpen: {mode: :gaussian, amount: 1}}, {trim: {mode: :color, top: 1}},
+            {border: {}}, {trim: {}}, {trim: {mode: :area}}, {trim: {mode: :area, top: nil}}
           ].each do |value|
             assert_raises(InvalidOptionError, "expected #{value.inspect} to be rejected") { Options.normalize(value) }
           end
