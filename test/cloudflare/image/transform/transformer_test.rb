@@ -119,7 +119,7 @@ module Cloudflare
           assert_raises(ConfigurationError) { Transformer.new(host: 'https://www.example.com') }
           assert_raises(ConfigurationError) { Transformer.new(host: 'www.example.com:8443') }
           assert_raises(ConfigurationError) { Transformer.new(unknown: true) }
-          assert_raises(InvalidOptionError) { Transformer.new(presets: {card: {sharpen: 1}}) }
+          assert_raises(InvalidOptionError) { Transformer.new(presets: {card: {trim: 1}}) }
         end
       end
 

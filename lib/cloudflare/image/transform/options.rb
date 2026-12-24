@@ -6,21 +6,40 @@ module Cloudflare
       #
       # Each option lists what it accepts: exact words and integer ranges.
       module Options
-        MAX_DIMENSION = 12_000
+        MAX_DIMENSION = Value::MAX_DIMENSION
         OPTIONS = {
-          width: [1..MAX_DIMENSION],
+          width: %w[auto] + [1..MAX_DIMENSION],
           height: [1..MAX_DIMENSION],
+          dpr: [0.0..2.0],
           fit: %w[scale-down contain cover crop aspect-crop pad squeeze scale-up],
           format: %w[auto avif webp jpeg baseline-jpeg json],
           gravity: %w[auto face left right top bottom],
-          quality: %w[high medium-high medium-low low] + [1..100],
+          zoom: [0.0..1.0],
+          background: [],
+          quality: Value::QUALITY,
           metadata: %w[keep copyright none],
           rotate: %w[90 180 270],
           flip: %w[h v hv],
           anim: %w[true false],
-          blur: [1..250],
+          blur: [0..250],
+          sharpen: [0.0..10.0],
+          brightness: [0.0..],
+          contrast: [0.0..],
+          gamma: [0.0..],
+          saturation: [0.0..],
+          border: [],
+          trim: %w[color],
+          draw: [],
+          compression: %w[fast],
+          segment: %w[foreground],
           onerror: %w[redirect]
         }.each_value(&:freeze).freeze
+
+        COLORS = %i[background].freeze
+
+        # Options that also take a group of settings, handled by the method of the same name in Group.
+        GROUPS = %i[gravity quality sharpen border trim draw].freeze
+        ALWAYS_GROUPS = %i[border draw].freeze
 
         # Keys a preset can hold besides the options above. They describe the responsive image
         # rather than a transformation, so they never reach the URL.
@@ -53,8 +72,14 @@ module Cloudflare
         def widths(values)
           raise InvalidOptionError, 'widths must be a nonempty list' unless values.is_a?(Array) && !values.empty?
 
-          values.map { |width| normalize(width: width)[:width] || raise(InvalidOptionError, 'widths cannot be nil') }
-                .uniq.sort
+          values.map { |width| pixel_width(width) }.uniq.sort
+        end
+
+        def pixel_width(width)
+          number = normalize(width: width)[:width]
+          raise InvalidOptionError, 'widths must be pixel counts' unless number.is_a?(Integer)
+
+          number
         end
 
         def sizes(value)
@@ -65,28 +90,16 @@ module Cloudflare
 
         def normalize_value(name, value)
           return if value.nil?
+          return Value.color(name, value) if COLORS.include?(name)
+          return Group.public_send(name, value) if grouped?(name, value)
 
-          allowed = OPTIONS.fetch(name)
-          word = value.to_s.tr('_', '-')
-          return word.freeze if allowed.include?(word)
-
-          number = parse_integer(value)
-          return number if number && allowed.grep(Range).any? { |range| range.cover?(number) }
-
-          raise InvalidOptionError, "#{name} must be #{requirement(allowed)}"
+          Value.setting(name, OPTIONS.fetch(name), value)
         end
 
-        def parse_integer(value)
-          return value if value.is_a?(Integer)
+        def grouped?(name, value)
+          return false unless GROUPS.include?(name)
 
-          Integer(value, 10) if value.is_a?(String) && value.match?(/\A[0-9]+\z/)
-        end
-
-        def requirement(allowed)
-          words = allowed.grep(String)
-          options = allowed.grep(Range).map { |range| "an integer from #{range.begin} to #{range.end}" }
-          options.unshift("one of #{words.join(', ')}") unless words.empty?
-          options.join(' or ')
+          ALWAYS_GROUPS.include?(name) || value.is_a?(Hash) || (name == :gravity && value.to_s.match?(/\d/))
         end
 
         def serialize(options)

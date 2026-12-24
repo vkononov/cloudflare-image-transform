@@ -88,7 +88,9 @@ module Cloudflare
           height = options[:height]
           return unless height
 
-          base = options[:width] || raise(InvalidOptionError, 'srcset needs a width to scale the height from')
+          base = options[:width]
+          raise InvalidOptionError, 'srcset needs a width in pixels to scale the height from' unless base.is_a?(Integer)
+
           Options.normalize(height: [(height * width).fdiv(base).round, 1].max)[:height]
         end
 
