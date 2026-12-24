@@ -81,7 +81,7 @@ module Cloudflare
 
         def overlay(overlay)
           settings = write(:draw, *DRAW, overlay)
-          keys = overlay.keys.map { |key| key.to_s.to_sym }
+          keys = overlay.compact.keys.map { |key| key.to_s.to_sym }
           if (%i[left right] - keys).empty? || (%i[top bottom] - keys).empty?
             raise InvalidOptionError, 'draw cannot set both left and right, or both top and bottom'
           end

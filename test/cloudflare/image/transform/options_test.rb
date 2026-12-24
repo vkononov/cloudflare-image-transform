@@ -47,11 +47,23 @@ module Cloudflare
                        'trim=(mode=area,top=10p,left=0.2)', Options.serialize(options)
         end
 
+        def test_unset_overlay_positions_do_not_count_as_set
+          options = Options.normalize(draw: [{url: '/a%20b.png', left: 1, right: nil}])
+
+          assert_equal 'draw=((url=/a%20b.png,left=1))', Options.serialize(options)
+        end
+
         def test_gravity_coordinates_can_be_given_as_text
           expected = {gravity: '(x=0.5,y=0.3)'}
 
           assert_equal expected, Options.normalize(gravity: '(x=0.5,y=0.3)')
           assert_equal expected, Options.normalize(gravity: '0.5x0.3')
+        end
+
+        def test_overlay_urls_cannot_hide_slashes_or_dots_behind_percent_encoding
+          ['/a/%2E%2e/b.png', '/a%2Fb.png'].each do |url|
+            assert_raises(InvalidOptionError, "expected #{url} to be rejected") { Options.normalize(draw: [{url: url}]) }
+          end
         end
 
         def test_invalid_groups_are_rejected
@@ -61,7 +73,8 @@ module Cloudflare
             {sharpen: {mode: :box, sigma: 1}}, {sharpen: {mode: :gaussian, amount: 1}}, {trim: {mode: :color, top: 1}},
             {draw: []}, {draw: [{width: 5}]}, {draw: [{url: '/a.png', left: 1, right: 2}]},
             {draw: [{url: 'https://x.test/a.png,width=1'}]}, {draw: [{url: '/../a.png'}]},
-            {border: {}}, {trim: {}}, {trim: {mode: :area}}, {trim: {mode: :area, top: nil}},
+            {border: {}}, {trim: {}},
+            {trim: {mode: :area}}, {trim: {mode: :area, top: nil}},
             {draw: [{url: '//evil.example/a.png'}]}, {draw: [{url: 'https://trusted.example@evil.example/a.png'}]},
             {draw: [{url: 'https:///a.png'}]}
           ].each do |value|

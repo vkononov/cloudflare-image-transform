@@ -9,7 +9,7 @@ module Cloudflare
         MAX_DIMENSION = 12_000
         QUALITY = (%w[high medium-high medium-low low] + [1..100]).freeze
         PERCENT = /\A(?:100|[1-9]?\d)p\z/.freeze
-        URL = %r{\A(?!.*\.\.)(?:https?://(?!/)|/(?!/))[\w\-.~/:%+=]+\z}.freeze
+        URL = %r{\A(?!.*\.\.)(?!.*(?i:%2[ef]))(?:https?://(?!/)|/(?!/))[\w\-.~/:%+=]+\z}.freeze
         PATTERNS = {PERCENT => 'a percentage such as 50p', URL => 'an http(s) URL or a path'}.freeze
         COLOR = Regexp.union(
           /[a-z]+/i,
