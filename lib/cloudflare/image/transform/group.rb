@@ -63,13 +63,13 @@ module Cloudflare
         def check_trim_area(keys)
           rectangle = %i[left top width height]
           sides = %i[top right bottom left]
-          return if keys.intersect?(%i[width height]) ? trim_rectangle?(keys, rectangle) : keys.intersect?(sides)
+          return if (keys & %i[width height]).any? ? trim_rectangle?(keys, rectangle) : (keys & sides).any?
 
           raise InvalidOptionError, 'trim needs at least one side, or all of left, top, width and height'
         end
 
         def trim_rectangle?(keys, rectangle)
-          (rectangle - keys).empty? && !keys.intersect?(%i[right bottom])
+          (rectangle - keys).empty? && (keys & %i[right bottom]).empty?
         end
 
         def with_mode(name, value, default)
