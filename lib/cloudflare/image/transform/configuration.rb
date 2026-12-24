@@ -26,17 +26,17 @@ module Cloudflare
         end
 
         def presets=(values)
-          raise ConfigurationError, 'presets must be a Hash' unless values.respond_to?(:each_pair)
+          raise ConfigurationError, 'presets must be a Hash' unless values.is_a?(Hash)
 
-          @presets = values.each_pair.with_object({}) do |(name, preset), presets|
-            raise ConfigurationError, "preset #{name.inspect} must be a Hash" unless preset.respond_to?(:each_pair)
+          @presets = values.each_with_object({}) do |(name, preset), presets|
+            raise ConfigurationError, "preset #{name.inspect} must be a Hash" unless preset.is_a?(Hash)
 
             presets[name.to_s] = Options.preset(preset)
           end.freeze
         end
 
         def image_options=(values)
-          raise ConfigurationError, 'image_options must be a Hash' unless values.respond_to?(:each_pair)
+          raise ConfigurationError, 'image_options must be a Hash' unless values.is_a?(Hash)
 
           @image_options = Options.normalize(values).freeze
         end
