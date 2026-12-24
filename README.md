@@ -84,7 +84,7 @@ Options are passed as keywords. See the [Cloudflare reference](https://developer
 | `brightness`, `contrast`, `gamma`, `saturation` | Multipliers, where 1 leaves the image as it is |
 | `border` | Adds a border: `{color: '#fff', width: 10}`, or `top`, `right`, `bottom` and `left` for single sides. Sizes are pixels or a percentage such as `'10p'` |
 | `trim` | Removes pixels around the image: `:color` trims by border color, or give sides such as `{top: '10p', left: 20}`, or a kept area with `left`, `top`, `width` and `height` |
-| `draw` | Overlays images, in order, such as `[{url: '/logo.png', bottom: 5, right: 5, width: '50p'}]`. Cloudflare draws only over remote images, and text overlays are not supported |
+| `draw` | Overlays images, in order, such as `[{url: '/logo.png', bottom: 5, right: 5, width: '50p'}]`. Cloudflare draws only over remote images, and text overlays are not supported. The overlay URL can point to any host, so it must come from your own code and never from user input |
 | `background` | Fill color for padding and transparency: a name, a hex code such as `'#ff0000'`, or `rgb()`/`rgba()` |
 | `compression` | `:fast` favors speed over file size |
 | `segment` | `:foreground` removes the background |

@@ -60,10 +60,17 @@ module Cloudflare
             {quality: {slow_connection: 5}},
             {sharpen: {mode: :box, sigma: 1}}, {sharpen: {mode: :gaussian, amount: 1}}, {trim: {mode: :color, top: 1}},
             {draw: []}, {draw: [{width: 5}]}, {draw: [{url: '/a.png', left: 1, right: 2}]},
-            {draw: [{url: 'https://x.test/a.png,width=1'}]}, {draw: [{url: '/../a.png'}]}
+            {draw: [{url: 'https://x.test/a.png,width=1'}]}, {draw: [{url: '/../a.png'}]},
+            {border: {}}, {trim: {}}, {trim: {mode: :area}}, {trim: {mode: :area, top: nil}},
+            {draw: [{url: '//evil.example/a.png'}]}, {draw: [{url: 'https://trusted.example@evil.example/a.png'}]},
+            {draw: [{url: 'https:///a.png'}]}
           ].each do |value|
             assert_raises(InvalidOptionError, "expected #{value.inspect} to be rejected") { Options.normalize(value) }
           end
+        end
+
+        def test_trim_by_color_needs_no_further_settings
+          assert_equal({trim: '(mode=color)'}, Options.normalize(trim: {mode: :color}))
         end
 
         def test_background_color_is_encoded_and_cannot_inject_options

@@ -40,6 +40,8 @@ module Cloudflare
         end
 
         def border(value)
+          raise InvalidOptionError, 'border needs at least one setting' if value.is_a?(Hash) && value.compact.empty?
+
           write(:border, *BORDER, value)
         end
 
@@ -53,6 +55,10 @@ module Cloudflare
 
         def trim(value)
           mode, value = with_mode(:trim, value, 'area')
+          if mode == 'area' && value.compact.size == 1
+            raise InvalidOptionError, 'trim needs a side, or left, top, width and height, to remove pixels'
+          end
+
           write(:trim, *TRIM.fetch(mode) { raise InvalidOptionError, 'trim mode must be one of color, area' }, value)
         end
 

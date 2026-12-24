@@ -123,6 +123,33 @@ module Cloudflare
         end
       end
 
+      class GroupOptionsTest < Minitest::Test
+        def test_group_options_from_presets_reach_every_srcset_candidate_and_can_be_overridden
+          transformer = Transformer.new(
+            presets: {hero: {width: 640, quality: {level: 80, slow_connection: :low}, gravity: {x: 0.5, y: 0.3}}}
+          )
+
+          assert_equal '/cdn-cgi/image/format=auto,gravity=(x=0.5,y=0.3),quality=(level=80,slow-connection=low),' \
+                       'width=320/a.jpg 320w, ' \
+                       '/cdn-cgi/image/format=auto,gravity=(x=0.5,y=0.3),quality=(level=80,slow-connection=low),' \
+                       'width=640/a.jpg 640w',
+                       transformer.srcset('/a.jpg', preset: :hero, widths: [640, 320])
+          assert_equal '/cdn-cgi/image/format=auto,gravity=(x=0.1,y=0.9),quality=60,width=640/a.jpg',
+                       transformer.url('/a.jpg', preset: :hero, quality: 60, gravity: '0.1x0.9')
+        end
+
+        def test_srcset_needs_pixel_widths
+          transformer = Transformer.new
+
+          assert_raises(InvalidOptionError) { transformer.srcset('/a.jpg', widths: [:auto]) }
+          error = assert_raises(InvalidOptionError) do
+            transformer.srcset('/a.jpg', width: :auto, height: 100, widths: [320])
+          end
+          assert_match(/needs a width in pixels/, error.message)
+          assert_match(/width=320/, transformer.srcset('/a.jpg', width: :auto, widths: [320]))
+        end
+      end
+
       class RemoteSourcesTest < Minitest::Test
         def test_a_remote_https_source_is_passed_to_cloudflare
           transformer = Transformer.new(host: 'www.example.com')
