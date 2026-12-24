@@ -19,6 +19,19 @@ module Cloudflare
             end
           end
         end
+
+        def test_rectangle_needs_a_size_above_zero_and_whole_pixel_or_percent_corner
+          [
+            {left: 0, top: 0, width: 0, height: 5}, {left: 0, top: 0, width: 5, height: '0p'},
+            {left: 0.5, top: 0, width: 5, height: 5}, {left: 0, top: 0.2, width: 5, height: 5}
+          ].each do |value|
+            assert_raises(InvalidOptionError, "expected #{value.inspect} to be rejected") do
+              Options.normalize(trim: value)
+            end
+          end
+          assert_equal({trim: '(mode=area,left=0,top=0,width=1,height=1p)'},
+                       Options.normalize(trim: {left: 0, top: 0, width: 1, height: '1p'}))
+        end
       end
     end
   end

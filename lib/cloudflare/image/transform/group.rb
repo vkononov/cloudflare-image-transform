@@ -22,6 +22,9 @@ module Cloudflare
           'area' => [{mode: %w[area], top: SIDE, right: SIDE, bottom: SIDE, left: SIDE, width: PIXELS, height: PIXELS},
                      []]
         }.freeze
+        TRIM_RECTANGLE = [{mode: %w[area], left: PIXELS, top: PIXELS, width: [1..Value::MAX_DIMENSION,
+                                                                              Value::POSITIVE_PERCENT],
+                           height: [1..Value::MAX_DIMENSION, Value::POSITIVE_PERCENT]}, []].freeze
         DRAW = [{
           url: [Value::URL], width: PIXELS, height: PIXELS, top: [0..Value::MAX_DIMENSION],
           right: [0..Value::MAX_DIMENSION], bottom: [0..Value::MAX_DIMENSION], left: [0..Value::MAX_DIMENSION],
@@ -56,8 +59,10 @@ module Cloudflare
         def trim(value)
           mode, value = with_mode(:trim, value, 'area')
           check_trim_area(value.compact.keys) if mode == 'area'
+          schema = TRIM.fetch(mode) { raise InvalidOptionError, 'trim mode must be one of color, area' }
+          schema = TRIM_RECTANGLE if mode == 'area' && (value.compact.keys & %i[width height]).any?
 
-          write(:trim, *TRIM.fetch(mode) { raise InvalidOptionError, 'trim mode must be one of color, area' }, value)
+          write(:trim, *schema, value)
         end
 
         def check_trim_area(keys)

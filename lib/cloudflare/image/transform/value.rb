@@ -9,11 +9,15 @@ module Cloudflare
         MAX_DIMENSION = 12_000
         QUALITY = (%w[high medium-high medium-low low] + [1..100]).freeze
         PERCENT = /\A(?:100|[1-9]?\d)p\z/.freeze
+        POSITIVE_PERCENT = /\A(?:100|[1-9]\d?)p\z/.freeze
         URL = %r{
           \A(?!.*\.\.)(?!.*%(?!\h\h))(?!.*(?i:%(?:2[ef]|2[89c]|3d|25|[01]\h|7f)))
           (?:https?://(?!/)|/(?!/))[\w\-.~/:%+=]+\z
         }x.freeze
-        PATTERNS = {PERCENT => 'a percentage such as 50p', URL => 'an http(s) URL or a path'}.freeze
+        PATTERNS = {
+          PERCENT => 'a percentage such as 50p', POSITIVE_PERCENT => 'a percentage above 0 such as 50p',
+          URL => 'an http(s) URL or a path'
+        }.freeze
         COLOR = Regexp.union(
           /[a-z]{3,20}/i,
           /\#(?:\h{3,4}|\h{6}|\h{8})/,
@@ -50,7 +54,7 @@ module Cloudflare
         def parse_number(value)
           case value
           when Integer then value
-          when Float then value.round(4) if value.finite? && value.abs < 1e12
+          when Float then (value.round(4) + 0.0) if value.finite? && value.abs < 1e12
           when /\A[0-9]+\z/ then Integer(value, 10)
           when /\A[0-9]{1,12}\.[0-9]+\z/ then value.to_f.round(4)
           end
