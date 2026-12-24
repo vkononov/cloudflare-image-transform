@@ -11,6 +11,8 @@ module Cloudflare
         DOT_SEGMENTS = %w[. ..].freeze
         RESERVED_SEGMENT = 'cdn-cgi'.freeze
         TRANSFORM_SEGMENT = 'image'.freeze
+        SCHEME_LIKE = /\A[a-z][a-z0-9+.-]*:/i.freeze
+        MAX_SHOWN = 100
 
         HOSTNAME = /\A#{HOST}\z/.freeze
 
@@ -25,7 +27,7 @@ module Cloudflare
         def initialize(value)
           unless value.is_a?(String) && value.encoding.ascii_compatible? && value.valid_encoding? &&
                  !value.match?(/[[:cntrl:]#]/)
-            raise InvalidSourceError, 'Use a root-relative path or an HTTPS URL'
+            raise InvalidSourceError, "Use a root-relative path or an HTTPS URL, got #{shown(value)}"
           end
 
           @host, @path, @query = split(value)
@@ -53,28 +55,47 @@ module Cloudflare
           match = ABSOLUTE.match(value)
           return [match[1].downcase, match[2] || '/', match[3].to_s] if match
 
-          unless value.start_with?('/')
-            raise InvalidSourceError, 'Use a root-relative path or an HTTPS URL without credentials or a port'
-          end
+          raise InvalidSourceError, invalid_url_message(value) unless value.start_with?('/')
 
           path, separator, query = value.partition('?')
           [nil, path, separator + query]
         end
 
+        def invalid_url_message(value)
+          if value.match?(%r{\Ahttps://}i)
+            'Use an HTTPS URL with an ASCII hostname (letters, digits, hyphens and dots) ' \
+              "and no credentials or port, got #{shown(value)}"
+          else
+            "Use a root-relative path or an HTTPS URL, got #{shown(value)}"
+          end
+        end
+
+        def shown(value)
+          return value.inspect unless value.is_a?(String)
+
+          (value.length > MAX_SHOWN ? "#{value[0, MAX_SHOWN]}..." : value).inspect
+        end
+
         def decode_path(path)
           decoded = path.b.gsub(ENCODED_BYTE) { [Regexp.last_match(1).to_i(16)].pack('C') }
-          raise InvalidSourceError, 'Use an unambiguous source path without dot segments' if ambiguous?(decoded)
+          message = ambiguity(decoded)
+          raise InvalidSourceError, "#{message}, got #{shown(@path)}" if message
 
           decoded
         end
 
         # A first segment such as "https:" would make "/https://other.example/x.jpg"
         # read as a remote URL instead of a path on this site.
-        def ambiguous?(decoded)
-          segments = decoded.split('/', 3)
-          decoded.start_with?('//') || decoded.match?(UNSAFE_CHARACTERS) ||
-            decoded.split('/').any? { |segment| DOT_SEGMENTS.include?(segment.split(';', 2).first.to_s) } ||
-            segments[1].to_s.include?(':')
+        def ambiguity(decoded)
+          if decoded.start_with?('//')
+            'Use a source path that does not start with "//"'
+          elsif decoded.match?(UNSAFE_CHARACTERS)
+            'Use a source path without double-encoded bytes, backslashes or control characters'
+          elsif decoded.split('/').any? { |segment| DOT_SEGMENTS.include?(segment.split(';', 2).first.to_s) }
+            'Use an unambiguous source path without dot segments'
+          elsif decoded.split('/', 3)[1].to_s.match?(SCHEME_LIKE)
+            'Use a source path whose first segment does not look like a URL scheme such as "https:"'
+          end
         end
 
         def encode(component)

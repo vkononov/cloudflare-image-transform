@@ -38,6 +38,31 @@ module Cloudflare
           end
         end
 
+        def test_a_colon_outside_a_scheme_like_first_segment_is_allowed
+          assert_equal '/:camera:/x.jpg', Source.new('/:camera:/x.jpg').url
+          assert_equal '/1:b', Source.new('/1:b').url
+        end
+
+        def test_errors_name_the_real_cause_and_show_the_input
+          {
+            'https://é.com/a.jpg' => 'ASCII hostname',
+            'https://example.net./a.jpg' => 'ASCII hostname',
+            'https://my_host.example/a.jpg' => 'ASCII hostname',
+            'photo.jpg' => 'root-relative',
+            '/uploads/../a.jpg' => 'dot segments',
+            '/https://x.example/a.jpg' => 'URL scheme'
+          }.each do |value, cause|
+            error = assert_raises(InvalidSourceError) { Source.new(value) }
+            assert_includes error.message, cause
+            assert_includes error.message, value.inspect
+          end
+        end
+
+        def test_long_inputs_are_truncated_in_errors
+          error = assert_raises(InvalidSourceError) { Source.new("https://é.com/#{'a' * 500}") }
+          assert_operator error.message.length, :<, 300
+        end
+
         def test_a_url_inside_a_later_path_segment_is_allowed
           assert_equal '/uploads/https://other.example/a.jpg', Source.new('/uploads/https://other.example/a.jpg').url
         end
