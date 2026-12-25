@@ -56,10 +56,20 @@ module Cloudflare
           return if value.is_a?(Symbol)
 
           number = parse_number(value)
-          range = allowed.grep(Range).find { |candidate| number && fits?(candidate, number) }
+          range = ranges_for(allowed, number).find { |candidate| fits?(candidate, number) }
           return unless range
 
           range.begin.is_a?(Integer) ? number.to_i : number
+        end
+
+        # A decimal is tried against decimal ranges first, so `1.0` stays a fraction where one is allowed.
+        def ranges_for(allowed, number)
+          return [] unless number
+
+          ranges = allowed.grep(Range)
+          return ranges if number.is_a?(Integer)
+
+          ranges.partition { |range| range.begin.is_a?(Float) }.flatten
         end
 
         # Listed words may be written with underscores. Pattern matches keep the text as given.
