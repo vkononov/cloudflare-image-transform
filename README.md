@@ -85,7 +85,7 @@ Options are passed as keywords. See the [Cloudflare reference](https://developer
 | `border` | Adds a border: `{color: '#fff', width: 10}`, or `top`, `right`, `bottom` and `left` for single sides. Sizes are pixels or a percentage such as `'10p'` |
 | `trim` | Removes pixels around the image: `:color` trims by border color, or give sides such as `{top: '10p', left: 20}`, or a kept area with `left`, `top`, `width` and `height` |
 | `draw` | Overlays images, in order, such as `[{url: '/logo.png', bottom: 5, right: 5, width: '50p'}]`. Text overlays are not supported. The overlay URL cannot have a query string. It can point to any host, so it must come from your own code and never from user input |
-| `background` | Fill color for padding and transparency: a CSS color name, a hex code such as `'#ff0000'`, or `rgb()`/`rgba()`. Names are not checked against the CSS list, so Cloudflare rejects an unknown one |
+| `background` | Fill color for padding and transparency: a CSS color name, a hex code such as `'#ff0000'`, or `rgb()`/`rgba()` with channels from 0 to 255. Names are not checked against the CSS list, so Cloudflare rejects an unknown one |
 | `compression` | `:fast` favors speed over file size |
 | `segment` | `:foreground` removes the background |
 | `anim` | Keep or drop the frames of an animated image |
@@ -212,7 +212,7 @@ A source is a root-relative path (`/uploads/photo.jpg`) or an HTTPS URL (`https:
 * A path under `/cdn-cgi/`, so a source cannot nest another transformation.
 * A `nil` or blank source. A record without an image raises instead of returning `nil`, so check for the image before calling `url` or `srcset`, or the page returns a 500.
 
-The gem does not decide which remote hosts can be transformed. Cloudflare does, through [Sources](https://developers.cloudflare.com/images/optimization/transformations/sources/) in the dashboard. By default it accepts images from any hostname in your zone, including subdomains, and refuses everything else. Add an origin there to transform images from another host.
+The gem does not decide which remote hosts can be transformed. Cloudflare does, through [Sources](https://developers.cloudflare.com/images/optimization/transformations/sources/) in the dashboard. By default it accepts images from any hostname in your zone, including subdomains, and refuses everything else. Add an origin there to transform images from another host. The gem accepts any HTTPS host in a source, including IP addresses, so the allowlist is the only control over which hosts Cloudflare fetches. Keep it limited to origins you trust, especially when a source can come from user input.
 
 ## Errors
 
