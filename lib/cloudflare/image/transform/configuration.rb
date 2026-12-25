@@ -30,6 +30,7 @@ module Cloudflare
 
           @presets = values.each_with_object({}) do |(name, preset), presets|
             raise ConfigurationError, "preset #{name.inspect} must be a Hash" unless preset.is_a?(Hash)
+            raise ConfigurationError, "preset #{name.to_s.inspect} is defined more than once" if presets.key?(name.to_s)
 
             presets[name.to_s] = Options.preset(preset)
           end.freeze

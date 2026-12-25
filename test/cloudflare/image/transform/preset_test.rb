@@ -8,6 +8,15 @@ module Cloudflare
           Transform.configuration = nil
         end
 
+        def test_a_hash_is_not_mistaken_for_a_configuration
+          assert_raises(ConfigurationError) { Transformer.new({host: 'www.example.com'}) }
+          assert_raises(ConfigurationError) { Transform.configuration = {host: 'www.example.com'} }
+        end
+
+        def test_presets_whose_names_collide_are_rejected
+          assert_raises(ConfigurationError) { Transformer.new(presets: {'card' => {width: 1}, card: {width: 2}}) }
+        end
+
         def test_widths_and_sizes_stay_out_of_the_url_and_feed_srcset
           transformer = Transformer.new(
             presets: {card: {'widths' => [640, '320', 640], sizes: '(min-width: 768px) 50vw, 100vw', fit: :cover}}

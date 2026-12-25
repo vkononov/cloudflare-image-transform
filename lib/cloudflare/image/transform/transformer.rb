@@ -5,6 +5,9 @@ module Cloudflare
         PATH_PREFIX = '/cdn-cgi/image'.freeze
 
         def initialize(configuration = nil, **settings)
+          if configuration && !configuration.is_a?(Configuration)
+            raise ConfigurationError, 'Pass a Configuration, or settings as keywords such as host: "example.com"'
+          end
           if configuration && !settings.empty?
             raise ConfigurationError, 'Pass either a configuration or settings, not both'
           end
@@ -38,7 +41,7 @@ module Cloudflare
 
           candidates = candidates(merged, widths)
           original = resolve(source, host)
-          return unless @configuration.enabled
+          return '' unless @configuration.enabled
 
           candidates.map { |candidate| "#{render(original, candidate, host)} #{candidate[:width]}w" }.join(', ')
         end

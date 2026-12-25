@@ -11,7 +11,13 @@ module Cloudflare
   module Image
     module Transform
       class << self
-        attr_writer :configuration
+        def configuration=(value)
+          unless value.nil? || value.is_a?(Configuration)
+            raise ConfigurationError, 'configuration must be a Cloudflare::Image::Transform::Configuration'
+          end
+
+          @configuration = value
+        end
 
         def configuration
           @configuration ||= Configuration.new
