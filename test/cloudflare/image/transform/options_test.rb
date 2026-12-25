@@ -73,7 +73,8 @@ module Cloudflare
           assert_equal({background: '%23ff00aa'}, Options.normalize(background: '#ff00aa'))
           assert_equal({background: 'rgba(255,0,0,0.5)'},
                        Options.normalize(background: 'rgba(255, 0, 0, 0.5)'))
-          ['red,width=1', 'red/../x', '#ggg', 'rgb(1,2,3),width=1', 'a' * 5000].each do |value|
+          ['red,width=1', 'red/../x', '#ggg', 'rgb(1,2,3),width=1', 'a' * 5000, true, 12, 'rgb(999,2,3)',
+           'rgb(1,256,3)', 'rgba(1,2,300,0.5)'].each do |value|
             assert_raises(InvalidOptionError) { Options.normalize(background: value) }
           end
         end

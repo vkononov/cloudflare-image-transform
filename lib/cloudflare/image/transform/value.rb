@@ -19,10 +19,11 @@ module Cloudflare
           PERCENT => 'a percentage such as 50p', POSITIVE_PERCENT => 'a percentage above 0 such as 50p',
           URL => 'an http(s) URL or a path, without a query string'
         }.freeze
+        CHANNEL = /(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)/.freeze
         COLOR = Regexp.union(
           /[a-z]{3,20}/i,
           /\#(?:\h{3,4}|\h{6}|\h{8})/,
-          /rgba?\(\s*\d{1,3}\s*(?:,\s*\d{1,3}\s*){2}(?:,\s*(?:0|1|0?\.\d+|1\.0)\s*)?\)/i
+          /rgba?\(\s*#{CHANNEL}\s*(?:,\s*#{CHANNEL}\s*){2}(?:,\s*(?:0|1|0?\.\d+|1\.0)\s*)?\)/i
         ).then { |pattern| /\A#{pattern}\z/ }.freeze
 
         # A checked value in URL form. Passing it back in for the same option reuses `text`, which stays as
@@ -75,7 +76,7 @@ module Cloudflare
         end
 
         def color(name, value)
-          text = value.to_s.strip
+          text = value.to_s.strip if value.is_a?(String) || value.is_a?(Symbol)
           raise InvalidOptionError, "#{name} must be a color name, hex code, rgb() or rgba()" unless COLOR.match?(text)
 
           text.gsub(/\s/, '').sub('#', '%23').freeze
