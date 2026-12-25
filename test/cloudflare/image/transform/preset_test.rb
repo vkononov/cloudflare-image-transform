@@ -10,6 +10,7 @@ module Cloudflare
 
         def test_a_hash_is_not_mistaken_for_a_configuration
           assert_raises(ConfigurationError) { Transformer.new({host: 'www.example.com'}) }
+          assert_raises(ConfigurationError) { Transformer.new(false) }
           assert_raises(ConfigurationError) { Transform.configuration = {host: 'www.example.com'} }
         end
 
