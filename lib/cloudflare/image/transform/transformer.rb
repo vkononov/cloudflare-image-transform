@@ -96,7 +96,12 @@ module Cloudflare
           base = options[:width]
           raise InvalidOptionError, 'srcset needs a width in pixels to scale the height from' unless base.is_a?(Integer)
 
-          Options.normalize(height: [(height * width).fdiv(base).round, 1].max)[:height]
+          scaled = [(height * width).fdiv(base).round, 1].max
+          if scaled > Value::MAX_DIMENSION
+            raise InvalidOptionError, "srcset height #{scaled} for width #{width} is above #{Value::MAX_DIMENSION}"
+          end
+
+          Options.normalize(height: scaled)[:height]
         end
 
         def preset_options(name)
