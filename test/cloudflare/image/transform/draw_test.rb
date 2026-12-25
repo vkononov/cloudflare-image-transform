@@ -40,6 +40,14 @@ module Cloudflare
           end
         end
 
+        def test_overlay_urls_cannot_contain_raw_backslashes_fragments_or_control_characters
+          ['/a\\b.png', '/a#b.png', "/a\nb.png", 'https://example.com/a\\b.png'].each do |url|
+            assert_raises(InvalidOptionError, "expected #{url.inspect} to be rejected") do
+              Options.normalize(draw: [{url: url}])
+            end
+          end
+        end
+
         def test_overlay_urls_cannot_hide_separators_or_dots_behind_percent_encoding
           ['/a/%2E%2e/b.png', '/a%2Fb.png', '/a%2Cwidth.png', '/a%29.png', '/a%3D.png', '/a%00.png', '/a%zz.png',
            '/a%252e/b.png'].each do |url|

@@ -34,6 +34,10 @@ module Cloudflare
         def self.overlay_url(setting)
           return setting unless setting.is_a?(String)
 
+          if setting.match?(/[\\#[:cntrl:]]/)
+            raise InvalidOptionError, 'draw url must not contain backslashes, "#" or control characters'
+          end
+
           encoded = encode(setting)
           path = encoded[%r{\Ahttps?://[^/]+(/.*)\z}i, 1] || encoded
           raise InvalidOptionError, 'draw url must be outside /cdn-cgi/' if reserved_overlay?(encoded, path)
