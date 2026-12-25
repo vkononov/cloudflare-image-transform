@@ -16,17 +16,77 @@ module Cloudflare
         end
 
         def test_unknown_options_and_out_of_range_values_are_rejected
-          assert_raises(InvalidOptionError) { Options.normalize(sharpen: 1) }
+          assert_raises(InvalidOptionError) { Options.normalize(trim: 1) }
           assert_raises(InvalidOptionError) { Options.normalize(width: 0) }
-          assert_raises(InvalidOptionError) { Options.normalize(blur: 0) }
-          assert_equal({blur: 1}, Options.normalize(blur: 1))
+          assert_raises(InvalidOptionError) { Options.normalize(blur: 251) }
           assert_raises(InvalidOptionError) { Options.normalize(width: Options::MAX_DIMENSION + 1) }
           assert_raises(InvalidOptionError) { Options.normalize(quality: 101) }
           assert_raises(InvalidOptionError) { Options.normalize(rotate: 45) }
         end
 
+        def test_simple_cloudflare_options_are_accepted
+          url = Options.serialize(Options.normalize(
+                                    width: :auto, blur: 0, dpr: '1.5', brightness: 12, sharpen: 3,
+                                    compression: :fast, segment: :foreground, zoom: 0.5, trim: :color
+                                  ))
+
+          assert_equal 'blur=0,brightness=12,compression=fast,dpr=1.5,segment=foreground,' \
+                       'sharpen=3,trim=color,width=auto,zoom=0.5', url
+        end
+
+        def test_grouped_options_are_written_the_way_cloudflare_reads_them
+          options = Options.normalize(
+            gravity: {x: 0.5, y: '0.3'}, quality: {level: 80, 'slow-connection' => :low},
+            sharpen: {mode: :gaussian, amount: 1, sigma: 1.5}, border: {color: '#fff', width: '10p'},
+            trim: {top: '10p', left: 0.2}, draw: [{url: '/logo.png', bottom: 5, right: 5, width: '50p', opacity: 0.8}]
+          )
+
+          assert_equal 'border=(color=%23fff,width=10p),' \
+                       'draw=((url=/logo.png,bottom=5,right=5,width=50p,opacity=0.8)),gravity=(x=0.5,y=0.3),' \
+                       'quality=(level=80,slow-connection=low),sharpen=(mode=gaussian,amount=1,sigma=1.5),' \
+                       'trim=(mode=area,top=10p,left=0.2)', Options.serialize(options)
+        end
+
+        def test_gravity_coordinates_can_be_given_as_text
+          expected = {gravity: '(x=0.5,y=0.3)'}
+
+          assert_equal expected, Options.normalize(gravity: '(x=0.5,y=0.3)')
+          assert_equal expected, Options.normalize(gravity: '0.5x0.3')
+        end
+
+        def test_invalid_groups_are_rejected
+          [
+            {gravity: {x: 2, y: 0}}, {gravity: {x: 0.5}}, {gravity: 'nonsense1'}, {border: 'red'},
+            {quality: {slow_connection: 5}}, {sharpen: {mode: :box, sigma: 1}},
+            {sharpen: {mode: :gaussian, amount: 1}}, {trim: {mode: :color, top: 1}}, {trim: {mode: :color, keep: 0}},
+            {border: {}}, {trim: {}}, {trim: {mode: :area}}, {trim: {mode: :area, top: nil}}
+          ].each do |value|
+            assert_raises(InvalidOptionError, "expected #{value.inspect} to be rejected") { Options.normalize(value) }
+          end
+        end
+
+        def test_trim_by_color_needs_no_further_settings
+          assert_equal({trim: '(mode=color)'}, Options.normalize(trim: {mode: :color}))
+        end
+
+        def test_background_color_is_encoded_and_cannot_inject_options
+          assert_equal({background: '%23ff00aa'}, Options.normalize(background: '#ff00aa'))
+          assert_equal({background: 'rgba(255,0,0,0.5)'},
+                       Options.normalize(background: 'rgba(255, 0, 0, 0.5)'))
+          ['red,width=1', 'red/../x', '#ggg', 'rgb(1,2,3),width=1', 'a' * 5000].each do |value|
+            assert_raises(InvalidOptionError) { Options.normalize(background: value) }
+          end
+        end
+
+        def test_numbers_outside_the_accepted_range_or_precision_are_rejected
+          [{dpr: 3}, {dpr: 0}, {dpr: 0.00001}, {width: 1.5}, {quality: 85.5}, {blur: 1.5}, {zoom: 1.5},
+           {dpr: :'1.5'}].each do |value|
+            assert_raises(InvalidOptionError, "expected #{value.inspect} to be rejected") { Options.normalize(value) }
+          end
+        end
+
         def test_values_cannot_inject_extra_options_into_the_url
-          ['320,quality=1', '320/../x', '320.5', ' 320', 320.0, true].each do |value|
+          ['320,quality=1', '320/../x', '320.5', ' 320', 320.0, true, :'320'].each do |value|
             assert_raises(InvalidOptionError, "expected #{value.inspect} to be rejected") do
               Options.normalize(width: value)
             end

@@ -92,6 +92,12 @@ module Cloudflare
           end
         end
 
+        def test_srcset_rejects_dpr_because_it_changes_the_output_width
+          transformer = Transformer.new
+
+          assert_raises(InvalidOptionError) { transformer.srcset('/a.jpg', dpr: 2, widths: [320]) }
+        end
+
         def test_srcset_rejects_unusable_widths
           transformer = Transformer.new
 
@@ -119,7 +125,34 @@ module Cloudflare
           assert_raises(ConfigurationError) { Transformer.new(host: 'https://www.example.com') }
           assert_raises(ConfigurationError) { Transformer.new(host: 'www.example.com:8443') }
           assert_raises(ConfigurationError) { Transformer.new(unknown: true) }
-          assert_raises(InvalidOptionError) { Transformer.new(presets: {card: {sharpen: 1}}) }
+          assert_raises(InvalidOptionError) { Transformer.new(presets: {card: {trim: 1}}) }
+        end
+      end
+
+      class GroupOptionsTest < Minitest::Test
+        def test_group_options_from_presets_reach_every_srcset_candidate_and_can_be_overridden
+          transformer = Transformer.new(
+            presets: {hero: {width: 640, quality: {level: 80, slow_connection: :low}, gravity: {x: 0.5, y: 0.3}}}
+          )
+
+          assert_equal '/cdn-cgi/image/format=auto,gravity=(x=0.5,y=0.3),quality=(level=80,slow-connection=low),' \
+                       'width=320/a.jpg 320w, ' \
+                       '/cdn-cgi/image/format=auto,gravity=(x=0.5,y=0.3),quality=(level=80,slow-connection=low),' \
+                       'width=640/a.jpg 640w',
+                       transformer.srcset('/a.jpg', preset: :hero, widths: [640, 320])
+          assert_equal '/cdn-cgi/image/format=auto,gravity=(x=0.1,y=0.9),quality=60,width=640/a.jpg',
+                       transformer.url('/a.jpg', preset: :hero, quality: 60, gravity: '0.1x0.9')
+        end
+
+        def test_srcset_needs_pixel_widths
+          transformer = Transformer.new
+
+          assert_raises(InvalidOptionError) { transformer.srcset('/a.jpg', widths: [:auto]) }
+          error = assert_raises(InvalidOptionError) do
+            transformer.srcset('/a.jpg', width: :auto, height: 100, widths: [320])
+          end
+          assert_match(/needs a width in pixels/, error.message)
+          assert_match(/width=320/, transformer.srcset('/a.jpg', width: :auto, widths: [320]))
         end
       end
 
