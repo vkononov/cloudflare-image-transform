@@ -25,10 +25,35 @@ module Cloudflare
           assert_equal 'draw=((url=https://example.com/my_logo.png))', Options.serialize(options)
         end
 
+        def test_overlay_urls_are_percent_encoded_like_sources
+          options = Options.normalize(draw: [{url: "/my logo \u00e9.png"}, {url: 'https://example.com/a b.png'}])
+
+          assert_equal 'draw=((url=/my%20logo%20%C3%A9.png),(url=https://example.com/a%20b.png))',
+                       Options.serialize(options)
+        end
+
+        def test_overlay_urls_cannot_point_into_cdn_cgi
+          urls = %w[/cdn-cgi/image/width=5/l.png /CDN-CGI//trace https://example.com/cdn-cgi/image/width=5/l.png]
+
+          (urls + urls.map(&:to_sym)).each do |url|
+            assert_raises(InvalidOptionError, "expected #{url.inspect} to be rejected") do
+              Options.normalize(draw: [{url: url}])
+            end
+          end
+        end
+
+        def test_overlay_urls_cannot_contain_raw_backslashes_fragments_or_control_characters
+          ['/a\\b.png', '/a#b.png', "/a\nb.png", 'https://example.com/a\\b.png'].each do |url|
+            assert_raises(InvalidOptionError, "expected #{url.inspect} to be rejected") do
+              Options.normalize(draw: [{url: url}])
+            end
+          end
+        end
+
         def test_overlay_urls_cannot_hide_separators_or_dots_behind_percent_encoding
           ['/a/%2E%2e/b.png', '/a%2Fb.png', '/a%2Cwidth.png', '/a%29.png', '/a%3D.png', '/a%00.png', '/a%zz.png',
            '/a%252e/b.png'].each do |url|
-            assert_raises(InvalidOptionError, "expected #{url} to be rejected") do
+            assert_raises(InvalidOptionError, "expected #{url.inspect} to be rejected") do
               Options.normalize(draw: [{url: url}])
             end
           end
