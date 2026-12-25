@@ -46,10 +46,30 @@ module Cloudflare
           word = word(allowed, value.to_s)
           return word.freeze if word
 
-          number = parse_number(value) unless value.is_a?(Symbol)
-          return number if number && allowed.grep(Range).any? { |range| fits?(range, number) }
+          number = number(allowed, value)
+          return number unless number.nil?
 
           raise InvalidOptionError, "#{name} must be #{requirement(allowed)}"
+        end
+
+        def number(allowed, value)
+          return if value.is_a?(Symbol)
+
+          number = parse_number(value)
+          range = ranges_for(allowed, number).find { |candidate| fits?(candidate, number) }
+          return unless range
+
+          range.begin.is_a?(Integer) ? number.to_i : number
+        end
+
+        # A decimal is tried against decimal ranges first, so `1.0` stays a fraction where one is allowed.
+        def ranges_for(allowed, number)
+          return [] unless number
+
+          ranges = allowed.grep(Range)
+          return ranges if number.is_a?(Integer)
+
+          ranges.partition { |range| range.begin.is_a?(Float) }.flatten
         end
 
         # Listed words may be written with underscores. Pattern matches keep the text as given.
@@ -61,14 +81,25 @@ module Cloudflare
         end
 
         def fits?(range, number)
-          range.cover?(number) && (number.is_a?(Integer) || range.begin.is_a?(Float))
+          range.cover?(number) && (number.is_a?(Integer) || range.begin.is_a?(Float) || (number % 1).zero?)
         end
 
-        # A whole number, or a decimal such as `0.5`. Decimals keep at most four places.
+        # A whole number, or a decimal such as `0.5`. Floats, Rationals and BigDecimals are read as decimals,
+        # which keep at most four places.
         def parse_number(value)
           case value
           when Integer then value
-          when Float then (value.round(4) + 0.0) if value.finite? && value.abs < 1e12
+          when Numeric then decimal(value.to_f) if value.real?
+          when String then parse_text(value)
+          end
+        end
+
+        def decimal(value)
+          (value.round(4) + 0.0) if value.finite? && value.abs < 1e12
+        end
+
+        def parse_text(value)
+          case value
           when /\A[0-9]+\z/ then Integer(value, 10)
           when /\A[0-9]{1,12}\.[0-9]+\z/ then value.to_f.round(4)
           end

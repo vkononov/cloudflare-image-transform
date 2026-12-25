@@ -10,6 +10,13 @@ module Cloudflare
           assert_equal({trim: '(mode=area,right=5)'}, Options.normalize(trim: {right: 5}))
         end
 
+        def test_whole_valued_decimal_side_stays_a_fraction_of_the_side
+          [1.0, '1.0'].each do |value|
+            assert_equal({trim: '(mode=area,top=1.0)'}, Options.normalize(trim: {mode: :area, top: value}))
+          end
+          assert_equal({trim: '(mode=area,top=1)'}, Options.normalize(trim: {mode: :area, top: 1}))
+        end
+
         def test_area_that_is_neither_sides_nor_a_full_rectangle_is_rejected
           [
             {width: 5, height: 5}, {top: 1, width: 5}, {left: 1, top: 1, width: 5, height: 5, right: 2}, {mode: :area}
