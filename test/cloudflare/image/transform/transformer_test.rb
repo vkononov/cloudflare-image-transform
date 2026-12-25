@@ -144,6 +144,13 @@ module Cloudflare
                        transformer.url('/a.jpg', preset: :hero, quality: 60, gravity: '0.1x0.9')
         end
 
+        def test_srcset_names_the_scaled_height_when_it_is_too_large
+          error = assert_raises(InvalidOptionError) do
+            Transformer.new.srcset('/a.jpg', widths: [12_000], width: 1, height: 12_000)
+          end
+          assert_match(/height 144000000 for width 12000/, error.message)
+        end
+
         def test_srcset_needs_pixel_widths
           transformer = Transformer.new
 
