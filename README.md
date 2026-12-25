@@ -156,7 +156,7 @@ end
 
 `image_options` is exactly what you set. For no options at all, set `config.image_options = {}`.
 
-When `enabled` is `false`, calls are still validated. `url` returns the encoded source and `srcset` returns `nil`, so do not call string methods such as `split` on the result of `srcset` without a guard. `enabled` and `absolute` accept only `true` or `false`, and `presets`, each preset and `image_options` must be Hashes; any other value raises `ConfigurationError`.
+When `enabled` is `false`, calls are still validated. `url` returns the encoded source and `srcset` returns an empty string, so `srcset="..."` renders an empty attribute and the browser uses `src`. `enabled` and `absolute` accept only `true` or `false`, and `presets`, each preset and `image_options` must be Hashes; any other value raises `ConfigurationError`.
 
 For different settings in one place, use a separate transformer. Pass settings or a `Configuration` object, not both:
 

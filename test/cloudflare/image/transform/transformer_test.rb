@@ -108,10 +108,10 @@ module Cloudflare
           end
         end
 
-        def test_disabled_srcset_is_nil_but_still_validates
+        def test_disabled_srcset_is_empty_but_still_validates
           transformer = Transformer.new(enabled: false)
 
-          assert_nil transformer.srcset('/a.jpg', widths: [320])
+          assert_equal '', transformer.srcset('/a.jpg', widths: [320])
           assert_raises(InvalidOptionError) { transformer.srcset('/a.jpg', widths: []) }
         end
 
