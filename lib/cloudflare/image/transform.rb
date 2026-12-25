@@ -4,6 +4,7 @@ require_relative 'transform/value'
 require_relative 'transform/group'
 require_relative 'transform/options'
 require_relative 'transform/source'
+require_relative 'transform/overlay_url'
 require_relative 'transform/configuration'
 require_relative 'transform/transformer'
 
