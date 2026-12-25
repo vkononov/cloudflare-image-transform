@@ -1,7 +1,7 @@
 # Cloudflare Image Transform
 
 [![Gem Version](https://img.shields.io/gem/v/cloudflare-image-transform.svg?label=Gem&logo=rubygems&logoColor=white)](https://rubygems.org/gems/cloudflare-image-transform)
-[![Ruby](https://img.shields.io/badge/Ruby-2.6%20to%204.0-CC342D?logo=ruby&logoColor=white)](https://github.com/vkononov/cloudflare-image-transform/blob/main/.github/workflows/test.yml)
+[![Ruby](https://img.shields.io/badge/Ruby-2.6%20to%204.1-CC342D?logo=ruby&logoColor=white)](https://github.com/vkononov/cloudflare-image-transform/blob/main/.github/workflows/test.yml)
 [![Test Matrix](https://img.shields.io/github/actions/workflow/status/vkononov/cloudflare-image-transform/test.yml?branch=main&label=Test%20Matrix&logo=github)](https://github.com/vkononov/cloudflare-image-transform/actions/workflows/test.yml)
 [![Lint](https://img.shields.io/github/actions/workflow/status/vkononov/cloudflare-image-transform/lint.yml?branch=main&label=Lint&logo=github)](https://github.com/vkononov/cloudflare-image-transform/actions/workflows/lint.yml)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/license/MIT)
