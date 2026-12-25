@@ -46,11 +46,20 @@ module Cloudflare
           word = word(allowed, value.to_s)
           return word.freeze if word
 
-          number = parse_number(value) unless value.is_a?(Symbol)
-          range = allowed.grep(Range).find { |candidate| number && fits?(candidate, number) }
-          return (range.begin.is_a?(Integer) ? number.to_i : number) if range
+          number = number(allowed, value)
+          return number unless number.nil?
 
           raise InvalidOptionError, "#{name} must be #{requirement(allowed)}"
+        end
+
+        def number(allowed, value)
+          return if value.is_a?(Symbol)
+
+          number = parse_number(value)
+          range = allowed.grep(Range).find { |candidate| number && fits?(candidate, number) }
+          return unless range
+
+          range.begin.is_a?(Integer) ? number.to_i : number
         end
 
         # Listed words may be written with underscores. Pattern matches keep the text as given.
@@ -62,7 +71,7 @@ module Cloudflare
         end
 
         def fits?(range, number)
-          range.cover?(number) && (number.is_a?(Integer) || range.begin.is_a?(Float) || number % 1 == 0)
+          range.cover?(number) && (number.is_a?(Integer) || range.begin.is_a?(Float) || (number % 1).zero?)
         end
 
         # A whole number, or a decimal such as `0.5`. Floats, Rationals and BigDecimals are read as decimals,
@@ -70,8 +79,17 @@ module Cloudflare
         def parse_number(value)
           case value
           when Integer then value
-          when Float then (value.round(4) + 0.0) if value.finite? && value.abs < 1e12
-          when Numeric then parse_number(value.to_f) if value.real?
+          when Numeric then decimal(value.to_f) if value.real?
+          when String then parse_text(value)
+          end
+        end
+
+        def decimal(value)
+          (value.round(4) + 0.0) if value.finite? && value.abs < 1e12
+        end
+
+        def parse_text(value)
+          case value
           when /\A[0-9]+\z/ then Integer(value, 10)
           when /\A[0-9]{1,12}\.[0-9]+\z/ then value.to_f.round(4)
           end
