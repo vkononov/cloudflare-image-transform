@@ -92,9 +92,9 @@ module Cloudflare
         def normalize_value(name, value)
           return if value.nil?
 
-          value = value.source if value.is_a?(Value::Rendered)
-          return Value::Rendered.new(Value.color(name, value), value) if COLORS.include?(name)
-          return Value::Rendered.new(Group.public_send(name, value), value) if grouped?(name, value)
+          return Value::Rendered.new(name, value.text) if value.is_a?(Value::Rendered) && value.name == name
+          return Value::Rendered.new(name, Value.color(name, value)) if COLORS.include?(name)
+          return Value::Rendered.new(name, Group.public_send(name, value)) if grouped?(name, value)
 
           Value.setting(name, OPTIONS.fetch(name), value)
         end

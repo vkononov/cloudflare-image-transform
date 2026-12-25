@@ -82,7 +82,7 @@ module Cloudflare
           [mode, {mode: mode}.merge(settings.reject { |key, _| key == :mode })]
         end
 
-        # Overlays are drawn in order, so the last one is on top. Cloudflare draws only over remote images.
+        # Overlays are drawn in order, so the last one is on top.
         def draw(overlays)
           unless overlays.is_a?(Array) && !overlays.empty? && overlays.all?(Hash)
             raise InvalidOptionError, 'draw must be a nonempty list of overlays'

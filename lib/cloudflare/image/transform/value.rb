@@ -17,7 +17,7 @@ module Cloudflare
         }x.freeze
         PATTERNS = {
           PERCENT => 'a percentage such as 50p', POSITIVE_PERCENT => 'a percentage above 0 such as 50p',
-          URL => 'an http(s) URL or a path'
+          URL => 'an http(s) URL or a path, without a query string'
         }.freeze
         COLOR = Regexp.union(
           /[a-z]{3,20}/i,
@@ -25,14 +25,15 @@ module Cloudflare
           /rgba?\(\s*\d{1,3}\s*(?:,\s*\d{1,3}\s*){2}(?:,\s*(?:0|1|0?\.\d+|1\.0)\s*)?\)/i
         ).then { |pattern| /\A#{pattern}\z/ }.freeze
 
-        # A checked value in URL form. It keeps the source it was built from, so passing it back in checks
-        # that source again.
+        # A checked value in URL form. Passing it back in for the same option reuses `text`, which stays as
+        # checked even when a copy of the string is edited.
         class Rendered < String
-          attr_reader :source
+          attr_reader :name, :text
 
-          def initialize(text, source)
+          def initialize(name, text)
             super(text)
-            @source = source
+            @name = name
+            @text = text
             freeze
           end
         end
@@ -45,7 +46,7 @@ module Cloudflare
           word = word(allowed, value.to_s)
           return word.freeze if word
 
-          number = parse_number(value)
+          number = parse_number(value) unless value.is_a?(Symbol)
           return number if number && allowed.grep(Range).any? { |range| fits?(range, number) }
 
           raise InvalidOptionError, "#{name} must be #{requirement(allowed)}"
@@ -56,7 +57,7 @@ module Cloudflare
           hyphenated = text.tr('_', '-')
           return hyphenated if allowed.include?(hyphenated)
 
-          text if allowed.grep(Regexp).any? { |pattern| pattern.match?(text) }
+          text.dup if allowed.grep(Regexp).any? { |pattern| pattern.match?(text) }
         end
 
         def fits?(range, number)

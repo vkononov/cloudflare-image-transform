@@ -79,13 +79,14 @@ module Cloudflare
         end
 
         def test_numbers_outside_the_accepted_range_or_precision_are_rejected
-          [{dpr: 3}, {dpr: 0}, {dpr: 0.00001}, {width: 1.5}, {quality: 85.5}, {blur: 1.5}, {zoom: 1.5}].each do |value|
+          [{dpr: 3}, {dpr: 0}, {dpr: 0.00001}, {width: 1.5}, {quality: 85.5}, {blur: 1.5}, {zoom: 1.5},
+           {dpr: :'1.5'}].each do |value|
             assert_raises(InvalidOptionError, "expected #{value.inspect} to be rejected") { Options.normalize(value) }
           end
         end
 
         def test_values_cannot_inject_extra_options_into_the_url
-          ['320,quality=1', '320/../x', '320.5', ' 320', 320.0, true].each do |value|
+          ['320,quality=1', '320/../x', '320.5', ' 320', 320.0, true, :'320'].each do |value|
             assert_raises(InvalidOptionError, "expected #{value.inspect} to be rejected") do
               Options.normalize(width: value)
             end
