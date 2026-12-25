@@ -24,6 +24,32 @@ module Cloudflare
           raise ConfigurationError, 'Use a hostname without a scheme, port or path'
         end
 
+        def self.encode(component)
+          component.b.gsub(%r{%[a-f0-9]{2}|[^a-z0-9_.~!$&*+;=:@/?-]}i) do |character|
+            character.start_with?('%') && character.size == 3 ? character : format('%%%02X', character.ord)
+          end
+        end
+
+        # The URL of a `draw` overlay, encoded like a source, or the value itself when it is not a string.
+        def self.overlay_url(setting)
+          return setting unless setting.is_a?(String)
+
+          encoded = encode(setting)
+          path = encoded[%r{\Ahttps?://[^/]+(/.*)\z}i, 1] || encoded
+          raise InvalidOptionError, 'draw url must be outside /cdn-cgi/' if reserved_overlay?(encoded, path)
+
+          encoded
+        end
+
+        def self.reserved_overlay?(encoded, path)
+          return false unless path.start_with?('/')
+
+          new(encoded.start_with?('/') ? path : "https://overlay.invalid#{path}").reserved?
+        rescue InvalidSourceError
+          false
+        end
+        private_class_method :reserved_overlay?
+
         def initialize(value)
           unless value.is_a?(String) && value.encoding.ascii_compatible? && value.valid_encoding? &&
                  !value.match?(/[[:cntrl:]#]/)
@@ -36,7 +62,7 @@ module Cloudflare
 
         def url
           authority = "https://#{@host}" if @host
-          "#{authority}#{encode(@path)}#{encode(@query)}"
+          "#{authority}#{self.class.encode(@path)}#{self.class.encode(@query)}"
         end
 
         def reserved?(transform_host = nil)
@@ -95,12 +121,6 @@ module Cloudflare
             'Use an unambiguous source path without dot segments'
           elsif decoded.split('/', 3)[1].to_s.match?(SCHEME_LIKE)
             'Use a source path whose first segment does not look like a URL scheme such as "https:"'
-          end
-        end
-
-        def encode(component)
-          component.b.gsub(%r{%[a-f0-9]{2}|[^a-z0-9_.~!$&*+;=:@/?-]}i) do |character|
-            character.start_with?('%') && character.size == 3 ? character : format('%%%02X', character.ord)
           end
         end
       end

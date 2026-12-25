@@ -128,6 +128,7 @@ module Cloudflare
           allowed = schema.fetch(key) { raise InvalidOptionError, "Unknown #{name} setting #{key.inspect}" }
           return "gravity=#{Options.normalize_value(:gravity, setting)}" if allowed == :gravity
 
+          setting = Source.overlay_url(setting) if name == :draw && key == :url
           "#{key.to_s.tr('_', '-')}=#{Value.setting("#{name} #{key}", allowed, setting)}"
         end
       end
