@@ -13,7 +13,7 @@ module Cloudflare
           [
             'https://other.example/cdn-cgi/image/width=1/a.jpg', 'https://other.example/CDN-CGI/image/width=1/a.jpg',
             'https://other.example/cdn-cgi%2Fimage/width=1/a.jpg', 'https://other.example/cdn-cgi;x/image/width=1/a.jpg',
-            'https://other.example/cdn-cgi/image;x/width=1/a.jpg'
+            'https://other.example/cdn-cgi/image;x/width=1/a.jpg', 'https://other.example/cdn-cgi//image/width=1/a.jpg'
           ].each { |value| assert_predicate Source.new(value), :reserved?, value }
 
           refute_predicate Source.new('https://other.example/cdn-cgi/trace'), :reserved?

@@ -48,7 +48,7 @@ module Cloudflare
         private
 
         def segment(index)
-          @decoded_path.split('/', index + 2)[index].to_s.split(';', 2).first.to_s
+          @decoded_path.split('/').reject(&:empty?)[index - 1].to_s.split(';', 2).first.to_s
         end
 
         def split(value)
