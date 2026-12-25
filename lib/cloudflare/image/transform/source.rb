@@ -30,8 +30,9 @@ module Cloudflare
           end
         end
 
-        # The URL of a `draw` overlay, encoded like a source, or the value itself when it is not a string.
+        # The URL of a `draw` overlay, encoded like a source, or the value itself when it is not a string or symbol.
         def self.overlay_url(setting)
+          setting = setting.to_s if setting.is_a?(Symbol)
           return setting unless setting.is_a?(String)
 
           if setting.match?(/[\\#[:cntrl:]]/)
