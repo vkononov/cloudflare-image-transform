@@ -7,6 +7,7 @@ module Cloudflare
       # also takes decimals) and patterns. The special entry `:color` takes a CSS color.
       module Value
         MAX_DIMENSION = 12_000
+        FIT = %w[scale-down contain cover crop aspect-crop pad squeeze scale-up].freeze
         QUALITY = (%w[high medium-high medium-low low] + [1..100]).freeze
         PERCENT = /\A(?:100|[1-9]?\d)p\z/.freeze
         POSITIVE_PERCENT = /\A(?:100|[1-9]\d?)p\z/.freeze
@@ -23,6 +24,18 @@ module Cloudflare
           /\#(?:\h{3,4}|\h{6}|\h{8})/,
           /rgba?\(\s*\d{1,3}\s*(?:,\s*\d{1,3}\s*){2}(?:,\s*(?:0|1|0?\.\d+|1\.0)\s*)?\)/i
         ).then { |pattern| /\A#{pattern}\z/ }.freeze
+
+        # A checked value in URL form. It keeps the source it was built from, so passing it back in checks
+        # that source again.
+        class Rendered < String
+          attr_reader :source
+
+          def initialize(text, source)
+            super(text)
+            @source = source
+            freeze
+          end
+        end
 
         module_function
 
@@ -64,7 +77,7 @@ module Cloudflare
           text = value.to_s.strip
           raise InvalidOptionError, "#{name} must be a color name, hex code, rgb() or rgba()" unless COLOR.match?(text)
 
-          text.gsub(/[#(),\s]/) { |char| char.match?(/\s/) ? '' : format('%%%02X', char.ord) }.freeze
+          text.gsub(/\s/, '').sub('#', '%23').freeze
         end
 
         def requirement(allowed)

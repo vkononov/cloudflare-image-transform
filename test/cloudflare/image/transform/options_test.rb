@@ -36,7 +36,7 @@ module Cloudflare
 
         def test_grouped_options_are_written_the_way_cloudflare_reads_them
           options = Options.normalize(
-            gravity: {x: 0.5, y: '0.3'}, quality: {level: 80, slow_connection: :low},
+            gravity: {x: 0.5, y: '0.3'}, quality: {level: 80, 'slow-connection' => :low},
             sharpen: {mode: :gaussian, amount: 1, sigma: 1.5}, border: {color: '#fff', width: '10p'},
             trim: {top: '10p', left: 0.2}, draw: [{url: '/logo.png', bottom: 5, right: 5, width: '50p', opacity: 0.8}]
           )
@@ -47,12 +47,6 @@ module Cloudflare
                        'trim=(mode=area,top=10p,left=0.2)', Options.serialize(options)
         end
 
-        def test_unset_overlay_positions_do_not_count_as_set
-          options = Options.normalize(draw: [{url: '/a%20b.png', left: 1, right: nil}])
-
-          assert_equal 'draw=((url=/a%20b.png,left=1))', Options.serialize(options)
-        end
-
         def test_gravity_coordinates_can_be_given_as_text
           expected = {gravity: '(x=0.5,y=0.3)'}
 
@@ -60,37 +54,11 @@ module Cloudflare
           assert_equal expected, Options.normalize(gravity: '0.5x0.3')
         end
 
-        def test_overlay_urls_keep_underscores
-          options = Options.normalize(draw: [{url: 'https://example.com/my_logo.png'}])
-
-          assert_equal 'draw=((url=https://example.com/my_logo.png))', Options.serialize(options)
-        end
-
-        def test_overlay_urls_cannot_hide_separators_or_dots_behind_percent_encoding
-          ['/a/%2E%2e/b.png', '/a%2Fb.png', '/a%2Cwidth.png', '/a%29.png', '/a%3D.png', '/a%00.png', '/a%zz.png',
-           '/a%252e/b.png'].each do |url|
-            assert_raises(InvalidOptionError, "expected #{url} to be rejected") do
-              Options.normalize(draw: [{url: url}])
-            end
-          end
-        end
-
-        def test_invalid_overlays_are_rejected
-          [
-            {draw: []}, {draw: [{width: 5}]}, {draw: [{url: '/a.png', left: 1, right: 2}]},
-            {draw: [{url: 'https://x.test/a.png,width=1'}]}, {draw: [{url: '/../a.png'}]},
-            {draw: [{url: '//evil.example/a.png'}]}, {draw: [{url: 'https://trusted.example@evil.example/a.png'}]},
-            {draw: [{url: 'https:///a.png'}]}
-          ].each do |value|
-            assert_raises(InvalidOptionError, "expected #{value.inspect} to be rejected") { Options.normalize(value) }
-          end
-        end
-
         def test_invalid_groups_are_rejected
           [
             {gravity: {x: 2, y: 0}}, {gravity: {x: 0.5}}, {gravity: 'nonsense1'}, {border: 'red'},
             {quality: {slow_connection: 5}}, {sharpen: {mode: :box, sigma: 1}},
-            {sharpen: {mode: :gaussian, amount: 1}}, {trim: {mode: :color, top: 1}},
+            {sharpen: {mode: :gaussian, amount: 1}}, {trim: {mode: :color, top: 1}}, {trim: {mode: :color, keep: 0}},
             {border: {}}, {trim: {}}, {trim: {mode: :area}}, {trim: {mode: :area, top: nil}}
           ].each do |value|
             assert_raises(InvalidOptionError, "expected #{value.inspect} to be rejected") { Options.normalize(value) }
@@ -103,15 +71,15 @@ module Cloudflare
 
         def test_background_color_is_encoded_and_cannot_inject_options
           assert_equal({background: '%23ff00aa'}, Options.normalize(background: '#ff00aa'))
-          assert_equal({background: 'rgba%28255%2C0%2C0%2C0.5%29'},
+          assert_equal({background: 'rgba(255,0,0,0.5)'},
                        Options.normalize(background: 'rgba(255, 0, 0, 0.5)'))
-          ['red,width=1', 'red/../x', '#ggg', 'a' * 5000].each do |value|
+          ['red,width=1', 'red/../x', '#ggg', 'rgb(1,2,3),width=1', 'a' * 5000].each do |value|
             assert_raises(InvalidOptionError) { Options.normalize(background: value) }
           end
         end
 
-        def test_decimals_are_rejected_where_only_whole_numbers_make_sense
-          [{dpr: 3}, {width: 1.5}, {quality: 85.5}, {blur: 1.5}, {zoom: 1.5}].each do |value|
+        def test_numbers_outside_the_accepted_range_or_precision_are_rejected
+          [{dpr: 3}, {dpr: 0}, {dpr: 0.00001}, {width: 1.5}, {quality: 85.5}, {blur: 1.5}, {zoom: 1.5}].each do |value|
             assert_raises(InvalidOptionError, "expected #{value.inspect} to be rejected") { Options.normalize(value) }
           end
         end

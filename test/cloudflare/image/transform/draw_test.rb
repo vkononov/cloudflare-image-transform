@@ -1,0 +1,51 @@
+require 'test_helper'
+
+module Cloudflare
+  module Image
+    module Transform
+      class DrawTest < Minitest::Test
+        def test_overlay_crop_can_be_positioned
+          options = Options.normalize(draw: [{url: '/a.png', fit: :aspect_crop, gravity: {x: 0.5, y: 0}},
+                                             {url: '/b.png', fit: :cover, gravity: :left}])
+
+          assert_equal 'draw=((url=/a.png,fit=aspect-crop,gravity=(x=0.5,y=0)),(url=/b.png,fit=cover,gravity=left))',
+                       Options.serialize(options)
+          assert_raises(InvalidOptionError) { Options.normalize(draw: [{url: '/a.png', gravity: 'left,width=1'}]) }
+        end
+
+        def test_unset_overlay_positions_do_not_count_as_set
+          options = Options.normalize(draw: [{url: '/a%20b.png', left: 1, right: nil}])
+
+          assert_equal 'draw=((url=/a%20b.png,left=1))', Options.serialize(options)
+        end
+
+        def test_overlay_urls_keep_underscores
+          options = Options.normalize(draw: [{url: 'https://example.com/my_logo.png'}])
+
+          assert_equal 'draw=((url=https://example.com/my_logo.png))', Options.serialize(options)
+        end
+
+        def test_overlay_urls_cannot_hide_separators_or_dots_behind_percent_encoding
+          ['/a/%2E%2e/b.png', '/a%2Fb.png', '/a%2Cwidth.png', '/a%29.png', '/a%3D.png', '/a%00.png', '/a%zz.png',
+           '/a%252e/b.png'].each do |url|
+            assert_raises(InvalidOptionError, "expected #{url} to be rejected") do
+              Options.normalize(draw: [{url: url}])
+            end
+          end
+        end
+
+        def test_invalid_overlays_are_rejected
+          [
+            {draw: []}, {draw: [{width: 5}]}, {draw: [{url: '/a.png', left: 1, right: 2}]},
+            {draw: [{url: 'https://x.test/a.png,width=1'}]}, {draw: [{url: '/../a.png'}]},
+            {draw: [{url: '//evil.example/a.png'}]}, {draw: [{url: 'https://trusted.example@evil.example/a.png'}]},
+            {draw: [{url: 'https:///a.png'}]}, {draw: [{url: '/a.png', width: 0}]},
+            {draw: [{url: '/a.png', height: '0p'}]}
+          ].each do |value|
+            assert_raises(InvalidOptionError, "expected #{value.inspect} to be rejected") { Options.normalize(value) }
+          end
+        end
+      end
+    end
+  end
+end

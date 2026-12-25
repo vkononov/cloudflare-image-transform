@@ -66,7 +66,7 @@ Use the result wherever you would use the image path:
 <img src="<%= Cloudflare::Image::Transform.url('/uploads/photo.jpg', width: 400) %>">
 ```
 
-Options are passed as keywords. See the [Cloudflare reference](https://developers.cloudflare.com/images/optimization/features/) for details, and `OPTIONS` in [options.rb](lib/cloudflare/image/transform/options.rb) for the accepted values. Anything else raises `InvalidOptionError`.
+Options are passed as keywords. See the [Cloudflare reference](https://developers.cloudflare.com/images/optimization/features/) for details, `OPTIONS` in [options.rb](lib/cloudflare/image/transform/options.rb) for the accepted words and numbers, and [group.rb](lib/cloudflare/image/transform/group.rb) for the settings that hash values accept. Anything else raises `InvalidOptionError`.
 
 | Option | Purpose |
 |--------|---------|

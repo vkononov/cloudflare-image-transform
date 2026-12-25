@@ -4,14 +4,15 @@ module Cloudflare
       # Supported options and their allowed values come from
       # https://developers.cloudflare.com/images/optimization/features/
       #
-      # Each option lists what it accepts: exact words and integer ranges.
+      # Each option lists the words and number ranges it accepts. An empty list means the option takes only
+      # a color or a group of settings.
       module Options
         MAX_DIMENSION = Value::MAX_DIMENSION
         OPTIONS = {
           width: %w[auto] + [1..MAX_DIMENSION],
           height: [1..MAX_DIMENSION],
-          dpr: [0.0..2.0],
-          fit: %w[scale-down contain cover crop aspect-crop pad squeeze scale-up],
+          dpr: [0.0001..2.0],
+          fit: Value::FIT,
           format: %w[auto avif webp jpeg baseline-jpeg json],
           gravity: %w[auto face left right top bottom],
           zoom: [0.0..1.0],
@@ -90,8 +91,10 @@ module Cloudflare
 
         def normalize_value(name, value)
           return if value.nil?
-          return Value.color(name, value) if COLORS.include?(name)
-          return Group.public_send(name, value) if grouped?(name, value)
+
+          value = value.source if value.is_a?(Value::Rendered)
+          return Value::Rendered.new(Value.color(name, value), value) if COLORS.include?(name)
+          return Value::Rendered.new(Group.public_send(name, value), value) if grouped?(name, value)
 
           Value.setting(name, OPTIONS.fetch(name), value)
         end

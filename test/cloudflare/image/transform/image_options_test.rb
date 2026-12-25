@@ -20,6 +20,18 @@ module Cloudflare
           assert_equal({quality: 80}, configuration.image_options)
         end
 
+        def test_configured_options_can_be_extended_with_merge
+          configuration = Configuration.new
+          configuration.image_options = {
+            background: '#fff', border: {color: 'rgb(0, 0, 0)', width: 1}, draw: [{url: '/logo.png'}],
+            gravity: {x: 0.5, y: 0.3}, quality: {level: 80}, sharpen: {amount: 1}, trim: {top: 5}
+          }
+          before = Transformer.new(configuration).url('/a.jpg')
+          configuration.image_options = configuration.image_options.merge(width: 320)
+
+          assert_equal before.sub('/a.jpg', ',width=320/a.jpg'), Transformer.new(configuration).url('/a.jpg')
+        end
+
         def test_a_call_can_remove_a_default_option
           transformer = Transformer.new(image_options: {format: :auto, quality: 80})
 

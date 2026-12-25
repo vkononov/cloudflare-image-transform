@@ -6,6 +6,7 @@ module Cloudflare
       # https://developers.cloudflare.com/images/optimization/features/
       module Group
         PIXELS = [0..Value::MAX_DIMENSION, Value::PERCENT].freeze
+        SIZE = [1..Value::MAX_DIMENSION, Value::POSITIVE_PERCENT].freeze
         SIDE = (PIXELS + [0.0..1.0]).freeze
         OPACITY = [0.0..1.0].freeze
 
@@ -18,18 +19,16 @@ module Cloudflare
                          %i[amount sigma]]
         }.freeze
         TRIM = {
-          'color' => [{mode: %w[color], color: :color, tolerance: [0..255], keep: [0..Value::MAX_DIMENSION]}, []],
+          'color' => [{mode: %w[color], color: :color, tolerance: [0..255], keep: [1..Value::MAX_DIMENSION]}, []],
           'area' => [{mode: %w[area], top: SIDE, right: SIDE, bottom: SIDE, left: SIDE, width: PIXELS, height: PIXELS},
                      []]
         }.freeze
-        TRIM_RECTANGLE = [{mode: %w[area], left: PIXELS, top: PIXELS, width: [1..Value::MAX_DIMENSION,
-                                                                              Value::POSITIVE_PERCENT],
-                           height: [1..Value::MAX_DIMENSION, Value::POSITIVE_PERCENT]}, []].freeze
+        TRIM_RECTANGLE = [{mode: %w[area], left: PIXELS, top: PIXELS, width: SIZE, height: SIZE}, []].freeze
         DRAW = [{
-          url: [Value::URL], width: PIXELS, height: PIXELS, top: [0..Value::MAX_DIMENSION],
+          url: [Value::URL], width: SIZE, height: SIZE, top: [0..Value::MAX_DIMENSION],
           right: [0..Value::MAX_DIMENSION], bottom: [0..Value::MAX_DIMENSION], left: [0..Value::MAX_DIMENSION],
           opacity: OPACITY, repeat: %w[true x y], composite: %w[over in atop out xor lighter],
-          fit: %w[scale-down contain cover crop pad squeeze scale-up], rotate: %w[90 180 270], blur: [0..250]
+          fit: Value::FIT, gravity: :gravity, rotate: %w[90 180 270], blur: [0..250]
         }, %i[url]].freeze
 
         module_function
@@ -58,9 +57,9 @@ module Cloudflare
 
         def trim(value)
           mode, value = with_mode(:trim, value, 'area')
-          check_trim_area(value.compact.keys) if mode == 'area'
+          check_trim_area(value.keys) if mode == 'area'
           schema = TRIM.fetch(mode) { raise InvalidOptionError, 'trim mode must be one of color, area' }
-          schema = TRIM_RECTANGLE if mode == 'area' && (value.compact.keys & %i[width height]).any?
+          schema = TRIM_RECTANGLE if mode == 'area' && (value.keys & %i[width height]).any?
 
           write(:trim, *schema, value)
         end
@@ -78,9 +77,7 @@ module Cloudflare
         end
 
         def with_mode(name, value, default)
-          raise InvalidOptionError, "#{name} must be a hash of settings" unless value.is_a?(Hash)
-
-          settings = value.to_h { |key, setting| [key.to_s.to_sym, setting] }
+          settings = read_settings(name, value)
           mode = (settings[:mode] || default).to_s.tr('_', '-')
           [mode, {mode: mode}.merge(settings.reject { |key, _| key == :mode })]
         end
@@ -95,13 +92,12 @@ module Cloudflare
         end
 
         def overlay(overlay)
-          settings = write(:draw, *DRAW, overlay)
-          keys = overlay.compact.keys.map { |key| key.to_s.to_sym }
+          keys = read_settings(:draw, overlay).keys
           if (%i[left right] - keys).empty? || (%i[top bottom] - keys).empty?
             raise InvalidOptionError, 'draw cannot set both left and right, or both top and bottom'
           end
 
-          settings
+          write(:draw, *DRAW, overlay)
         end
 
         # Accepts a hash, `(x=0.5,y=0.3)` or `0.5x0.3`.
@@ -115,17 +111,23 @@ module Cloudflare
         end
 
         def write(name, schema, required, value)
-          raise InvalidOptionError, "#{name} must be a hash of settings" unless value.is_a?(Hash)
-
-          settings = value.to_h { |key, setting| [key.to_s.to_sym, setting] }.compact
+          settings = read_settings(name, value)
           missing = required - settings.keys
           raise InvalidOptionError, "#{name} needs #{missing.join(', ')}" unless missing.empty?
 
           "(#{settings.map { |key, setting| part(name, schema, key, setting) }.join(',')})".freeze
         end
 
+        def read_settings(name, value)
+          raise InvalidOptionError, "#{name} must be a hash of settings" unless value.is_a?(Hash)
+
+          value.to_h { |key, setting| [key.to_s.tr('-', '_').to_sym, setting] }.compact
+        end
+
         def part(name, schema, key, setting)
           allowed = schema.fetch(key) { raise InvalidOptionError, "Unknown #{name} setting #{key.inspect}" }
+          return "gravity=#{Options.normalize_value(:gravity, setting)}" if allowed == :gravity
+
           "#{key.to_s.tr('_', '-')}=#{Value.setting("#{name} #{key}", allowed, setting)}"
         end
       end
