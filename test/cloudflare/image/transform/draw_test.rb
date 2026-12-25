@@ -59,6 +59,27 @@ module Cloudflare
           end
         end
 
+        def test_overlay_paths_must_be_unambiguous_like_source_paths
+          ['/./a.png', '/a/./b.png', '/./cdn-cgi/image/x', '/https://evil.example/x.png',
+           'https://example.com/https://evil.example/x.png'].each do |url|
+            assert_raises(InvalidOptionError, "expected #{url.inspect} to be rejected") do
+              Options.normalize(draw: [{url: url}])
+            end
+          end
+          assert_equal 'draw=((url=/a.b/c.png))', Options.serialize(Options.normalize(draw: [{url: '/a.b/c.png'}]))
+        end
+
+        def test_overlay_url_errors_name_the_problem
+          {
+            '/a.png?x=1' => 'query string', '/a,b.png' => 'commas', '/a;b.png' => 'semicolons',
+            '//evil.example/a.png' => '"//" prefix', 'https://u@evil.example/a.png' => 'credentials',
+            '/100%.png' => 'not part of an encoded byte', '/a%2Fb.png' => 'encoded dots'
+          }.each do |url, expected|
+            error = assert_raises(InvalidOptionError) { Options.normalize(draw: [{url: url}]) }
+            assert_includes error.message, expected
+          end
+        end
+
         def test_invalid_overlays_are_rejected
           [
             {draw: []}, {draw: [{width: 5}]}, {draw: [{url: '/a.png', left: 1, right: 2}]},

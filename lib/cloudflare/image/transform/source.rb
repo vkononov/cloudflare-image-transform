@@ -30,31 +30,6 @@ module Cloudflare
           end
         end
 
-        # The URL of a `draw` overlay, encoded like a source, or the value itself when it is not a string or symbol.
-        def self.overlay_url(setting)
-          setting = setting.to_s if setting.is_a?(Symbol)
-          return setting unless setting.is_a?(String)
-
-          if setting.match?(/[\\#[:cntrl:]]/)
-            raise InvalidOptionError, 'draw url must not contain backslashes, "#" or control characters'
-          end
-
-          encoded = encode(setting)
-          path = encoded[%r{\Ahttps?://[^/]+(/.*)\z}i, 1] || encoded
-          raise InvalidOptionError, 'draw url must be outside /cdn-cgi/' if reserved_overlay?(encoded, path)
-
-          encoded
-        end
-
-        def self.reserved_overlay?(encoded, path)
-          return false unless path.start_with?('/')
-
-          new(encoded.start_with?('/') ? path : "https://overlay.invalid#{path}").reserved?
-        rescue InvalidSourceError
-          false
-        end
-        private_class_method :reserved_overlay?
-
         def initialize(value)
           unless value.is_a?(String) && value.encoding.ascii_compatible? && value.valid_encoding? &&
                  !value.match?(/[[:cntrl:]#]/)
