@@ -47,7 +47,8 @@ module Cloudflare
           return word.freeze if word
 
           number = parse_number(value) unless value.is_a?(Symbol)
-          return number if number && allowed.grep(Range).any? { |range| fits?(range, number) }
+          range = allowed.grep(Range).find { |candidate| number && fits?(candidate, number) }
+          return (range.begin.is_a?(Integer) ? number.to_i : number) if range
 
           raise InvalidOptionError, "#{name} must be #{requirement(allowed)}"
         end
@@ -61,14 +62,16 @@ module Cloudflare
         end
 
         def fits?(range, number)
-          range.cover?(number) && (number.is_a?(Integer) || range.begin.is_a?(Float))
+          range.cover?(number) && (number.is_a?(Integer) || range.begin.is_a?(Float) || number % 1 == 0)
         end
 
-        # A whole number, or a decimal such as `0.5`. Decimals keep at most four places.
+        # A whole number, or a decimal such as `0.5`. Floats, Rationals and BigDecimals are read as decimals,
+        # which keep at most four places.
         def parse_number(value)
           case value
           when Integer then value
           when Float then (value.round(4) + 0.0) if value.finite? && value.abs < 1e12
+          when Numeric then parse_number(value.to_f) if value.real?
           when /\A[0-9]+\z/ then Integer(value, 10)
           when /\A[0-9]{1,12}\.[0-9]+\z/ then value.to_f.round(4)
           end

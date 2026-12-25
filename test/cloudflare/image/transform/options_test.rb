@@ -86,7 +86,7 @@ module Cloudflare
         end
 
         def test_values_cannot_inject_extra_options_into_the_url
-          ['320,quality=1', '320/../x', '320.5', ' 320', 320.0, true, :'320'].each do |value|
+          ['320,quality=1', '320/../x', '320.5', ' 320', true, :'320'].each do |value|
             assert_raises(InvalidOptionError, "expected #{value.inspect} to be rejected") do
               Options.normalize(width: value)
             end
